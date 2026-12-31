@@ -1,49 +1,46 @@
-# Deploying p5loom
+# Deploying the p5loom site
 
-The site is static. It is built with Node in a Docker build, then served by nginx (non-root, read-only filesystem).
+The site is static: Node builds it inside a Docker build, and nginx serves it (not root, read-only files) in Kubernetes.
 
-Target: `https://p5loom.dawnshift.co`, on the Jarvis k3s cluster, in namespace `dawnshift-frontend`, beside the other docs apps. Ingress is Traefik over plain HTTP, the same as `developer.dawnshift.co`; TLS and the public address come from Cloudflare in front of the box.
+## How a push goes live
 
-## 1. Build the image
+1. Push to `main`.
+2. GitHub Actions runs the unit, site, package and browser tests.
+3. If they pass, it builds `ghcr.io/downshiftai/p5loom-site` for Intel and ARM servers.
+4. The `updater` in the cluster checks the registry every minute, and moves the site to the new image.
+5. The last CI job waits until `https://p5loom.dawnshift.co/version.txt` shows the new commit.
 
-On the box (buildah is installed there; the cluster registry is at `10.43.23.199:5000`):
+The cluster pulls, so CI needs no key or address for the server. A new image must answer its health check before an old
+copy is stopped, so a broken image leaves the working site up.
+
+## Set up a server
+
+It needs Docker with Compose. On a server that already runs Kubernetes, skip the first command.
 
 ```sh
-sudo buildah bud -f deploy/Dockerfile -t 10.43.23.199:5000/dawnshift/p5loom-site:0.1.4 .
-sudo buildah push --tls-verify=false 10.43.23.199:5000/dawnshift/p5loom-site:0.1.4
+docker compose -f deploy/cluster/compose.yml up -d
+docker exec -i p5loom-k3s kubectl apply -f - < deploy/k8s/p5loom.yaml
+docker exec p5loom-k3s kubectl -n p5loom rollout status deploy/p5loom
+curl -s http://127.0.0.1:7850/healthz      # ok
 ```
 
-The build runs `scripts/build-docs.mjs --check` first, so a broken link or an inline script fails the image build.
+The site answers on `127.0.0.1:7850` only. Point a reverse proxy or a tunnel for `p5loom.dawnshift.co` at it; that is
+also where HTTPS ends. In a Cloudflare tunnel, put this name above any wildcard name.
 
-## 2. Apply
+A change to `deploy/k8s/p5loom.yaml` or `deploy/cluster/compose.yml` is applied by hand with the same commands. Only the
+site itself updates automatically.
+
+## Look and undo
 
 ```sh
-sudo env KUBECONFIG=/etc/rancher/k3s/k3s.yaml /usr/local/bin/kubectl apply -f deploy/k8s/p5loom.yaml
-sudo env KUBECONFIG=/etc/rancher/k3s/k3s.yaml /usr/local/bin/kubectl -n dawnshift-frontend rollout status deploy/p5loom
+docker exec p5loom-k3s kubectl -n p5loom get pods
+docker exec p5loom-k3s kubectl -n p5loom logs deploy/updater
 ```
 
-The manifest only adds objects: a Deployment, a Service and an Ingress named `p5loom`. It changes nothing else in the namespace.
-
-## 3. Public address (manual, not automated)
-
-`p5loom.dawnshift.co` has no DNS record yet. The sibling docs hosts are Cloudflare-proxied and reach the box through its tunnel. To publish, add the hostname the same way as `developer.dawnshift.co`:
-
-- DNS: a proxied CNAME for `p5loom` on the `dawnshift.co` zone, pointing at the box's tunnel.
-- Tunnel: a public hostname `p5loom.dawnshift.co` routed to Traefik, the same route the other docs hosts use.
-
-The automation token on this PC is invalid (Cloudflare error 9109), so these two steps were not made from here.
-
-## 4. Verify
+To undo a release, revert the commit on `main` and push. For a faster undo, stop the updater first, or it will put the
+newest image back:
 
 ```sh
-curl -sI https://p5loom.dawnshift.co/ | head -n 1     # HTTP/2 200
-curl -s  https://p5loom.dawnshift.co/healthz          # ok
-```
-
-Check the headers include the Content-Security-Policy, and open `/playground.html` in a browser: the picture should draw.
-
-## Rollback
-
-```sh
-sudo env KUBECONFIG=/etc/rancher/k3s/k3s.yaml /usr/local/bin/kubectl -n dawnshift-frontend rollout undo deploy/p5loom
+docker exec p5loom-k3s kubectl -n p5loom scale deploy/updater --replicas=0
+docker exec p5loom-k3s kubectl -n p5loom rollout undo deploy/p5loom
 ```

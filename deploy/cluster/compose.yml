@@ -1,0 +1,63 @@
+# A one-node Kubernetes cluster (k3s) inside one container, for a server that already runs other things in Docker.
+# It has its own network, a memory and CPU limit, and answers on the server's loopback only.
+#   docker compose -f compose.yml up -d
+# Remove it with its data:  docker compose -f compose.yml down -v
+name: p5loom-k8s
+
+services:
+  k3s:
+    image: docker.io/rancher/k3s:v1.37.4-k3s1
+    container_name: p5loom-k3s
+    hostname: p5loom
+    restart: unless-stopped
+    privileged: true          # k3s runs containers of its own, which needs this
+    cgroup: private
+    # The kubelet sets three kernel values for the whole server (memory overcommit, panic behaviour). It gets private copies
+    # that already hold what it wants, so the server's real values never change.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        mkdir -p /run/sys
+        hide() { echo "$$2" > "/run/sys/$$3"; mount --bind "/run/sys/$$3" "/proc/sys/$$1"; }
+        hide vm/overcommit_memory 1 overcommit
+        hide kernel/panic 10 panic
+        hide kernel/panic_on_oops 1 oops
+        exec /bin/k3s "$$@"
+      - k3s
+    command:
+      - server
+      - --node-name=p5loom
+      - --disable=traefik,servicelb,metrics-server,local-storage,coredns   # nothing here looks up cluster names
+      - --disable-cloud-controller
+      - --disable-helm-controller
+      - --disable-network-policy
+      - --flannel-backend=host-gw
+      - --kube-proxy-arg=conntrack-max-per-core=0      # leave the server's own connection limit alone
+      - --kube-proxy-arg=conntrack-tcp-timeout-established=0s
+      - --kube-proxy-arg=conntrack-tcp-timeout-close-wait=0s
+    tmpfs: [/run, /var/run]
+    volumes:
+      - data:/var/lib/rancher/k3s
+      - kubelet:/var/lib/kubelet
+      - config:/etc/rancher
+    ports: ["127.0.0.1:7850:30080"]
+    mem_limit: 1536m
+    memswap_limit: 2g
+    cpus: 1.0
+    pids_limit: 2000
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+    healthcheck:
+      test: ["CMD", "kubectl", "get", "--raw", "/readyz"]
+      interval: 60s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+volumes:
+  data:
+  kubelet:
+  config:

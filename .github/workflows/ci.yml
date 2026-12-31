@@ -50,3 +50,83 @@ jobs:
         run: npm run e2e:docs
       # Visual baselines are recorded on Windows (see test/visual). They are run locally until a baseline is kept per
       # platform, because font rendering differs between operating systems.
+
+  # The real cluster and manifest, on a throwaway machine: the site must answer, and the server's kernel values must not move.
+  cluster:
+    runs-on: ubuntu-latest
+    needs: unit
+    steps:
+      - uses: actions/checkout@v4
+      - name: build the image
+        run: docker build -f deploy/Dockerfile --build-arg GIT_SHA=${{ github.sha }} -t ghcr.io/downshiftai/p5loom-site:main .
+      - name: start the cluster and deploy
+        run: |
+          k="docker exec -i p5loom-k3s kubectl"
+          values() { cat /proc/sys/vm/overcommit_memory /proc/sys/kernel/panic /proc/sys/kernel/panic_on_oops; }
+          values > before.txt
+          docker compose -f deploy/cluster/compose.yml up -d
+          for i in $(seq 60); do $k get --raw /readyz >/dev/null 2>&1 && break; sleep 2; done
+          docker save ghcr.io/downshiftai/p5loom-site:main | docker exec -i p5loom-k3s ctr -n k8s.io images import -
+          $k apply -f - < deploy/k8s/p5loom.yaml
+          $k -n p5loom rollout status deploy/p5loom --timeout=180s
+          $k -n p5loom rollout status deploy/updater --timeout=120s
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 2 http://127.0.0.1:7850/healthz
+          curl -fsSI http://127.0.0.1:7850/ | grep -i content-security-policy
+          values | diff before.txt -
+          docker stats --no-stream p5loom-k3s
+      - name: the updater can read and change the site, and nothing else
+        run: |
+          can() { docker exec p5loom-k3s kubectl -n p5loom auth can-i "$@" --as=system:serviceaccount:p5loom:updater || true; }
+          [ "$(can patch deployments/p5loom)" = yes ]
+          [ "$(can patch deployments/updater)" = no ]
+          [ "$(can get secrets)" = no ]
+          sleep 20; docker exec p5loom-k3s kubectl -n p5loom logs deploy/updater
+      - name: what happened, if it failed
+        if: failure()
+        run: |
+          docker logs p5loom-k3s 2>&1 | grep -E 'level=(fatal|error)|^E[0-9]' | tail -30
+          docker exec p5loom-k3s kubectl get pods -A || true
+          docker exec p5loom-k3s kubectl -n p5loom get events || true
+
+  # Only a push to main that passed every check above becomes an image. The cluster picks it up by itself (deploy/README.md).
+  image:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: [unit, browser, cluster]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: GIT_SHA=${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          tags: |
+            ghcr.io/downshiftai/p5loom-site:main
+            ghcr.io/downshiftai/p5loom-site:${{ github.sha }}
+
+  live:
+    runs-on: ubuntu-latest
+    needs: image
+    permissions: {}
+    steps:
+      - name: the public site serves this commit
+        run: |
+          for i in $(seq 40); do
+            got=$(curl -fsS -m 10 "https://p5loom.dawnshift.co/version.txt?$i" 2>/dev/null || true)
+            [ "$got" = "$GITHUB_SHA" ] && echo "live at $got" && exit 0
+            sleep 10
+          done
+          echo "::error::the site does not serve $GITHUB_SHA after 7 minutes"
+          exit 1

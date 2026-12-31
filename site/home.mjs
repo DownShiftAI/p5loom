@@ -29,7 +29,7 @@ export const HOME = {
 <section class="hero" aria-labelledby="hero-title">
   <h1 id="hero-title">Describe a picture. <span>Then move it.</span></h1>
   <div class="intro">
-    <p class="lede">Ask your AI app for a chart or a drawing in plain words. p5loom draws it, and gives you sliders to see what changes.</p>
+    <p class="lede">Ask your AI app for a chart or a drawing in plain words. p5loom draws it. Open it in the playground to move its sliders and see what changes.</p>
     <p class="actions"><a class="btn" href="/playground.html">Try the playground</a> <a class="btn line" href="/docs/mcp.html">Connect your AI app</a></p>
   </div>
   <div class="loom" data-loom>

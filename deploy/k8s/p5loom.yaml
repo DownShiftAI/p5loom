@@ -1,110 +1,147 @@
-# p5loom docs site on the Jarvis k3s cluster. Same pattern as the sibling docs apps in dawnshift-frontend:
-# Traefik ingress over plain HTTP, TLS terminated by Cloudflare in front of the box.
-# Apply:  kubectl apply -f deploy/k8s/p5loom.yaml
-# The image is pushed to the cluster registry first (see deploy/README.md).
+# The p5loom docs site, and the small updater that keeps it on the newest image from CI. See deploy/README.md.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: p5loom
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: p5loom
-  namespace: dawnshift-frontend
-  labels:
-    app: p5loom
+  namespace: p5loom
+  labels: { app: p5loom }
 spec:
-  replicas: 1
-  revisionHistoryLimit: 3
+  replicas: 2
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 180
   selector:
-    matchLabels:
-      app: p5loom
+    matchLabels: { app: p5loom }
   strategy:
     type: RollingUpdate
-    rollingUpdate:
-      maxSurge: 25%
-      maxUnavailable: 25%
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }   # an image that does not start never replaces a working one
   template:
     metadata:
-      labels:
-        app: p5loom
+      labels: { app: p5loom }
     spec:
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 101
         runAsGroup: 101
-        seccompProfile:
-          type: RuntimeDefault
+        seccompProfile: { type: RuntimeDefault }
       containers:
         - name: p5loom
-          image: 10.43.23.199:5000/dawnshift/p5loom-site:0.1.4
-          imagePullPolicy: IfNotPresent
-          ports:
-            - name: http
-              containerPort: 8080
+          image: ghcr.io/downshiftai/p5loom-site:main   # the updater replaces this with the exact digest
+          ports: [{ name: http, containerPort: 8080 }]
           readinessProbe:
-            httpGet:
-              path: /healthz
-              port: http
-            initialDelaySeconds: 3
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 2
             periodSeconds: 10
           livenessProbe:
-            httpGet:
-              path: /healthz
-              port: http
+            httpGet: { path: /healthz, port: http }
             initialDelaySeconds: 10
             periodSeconds: 30
           resources:
-            requests:
-              cpu: 20m
-              memory: 32Mi
-            limits:
-              cpu: 200m
-              memory: 96Mi
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 200m, memory: 64Mi }
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
+            capabilities: { drop: ["ALL"] }
           volumeMounts:
-            - name: nginx-run
-              mountPath: /tmp
-            - name: nginx-cache
-              mountPath: /var/cache/nginx
+            - { name: tmp, mountPath: /tmp }
+            - { name: cache, mountPath: /var/cache/nginx }
       volumes:
-        - name: nginx-run
-          emptyDir: {}
-        - name: nginx-cache
-          emptyDir: {}
+        - { name: tmp, emptyDir: {} }
+        - { name: cache, emptyDir: {} }
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: p5loom
-  namespace: dawnshift-frontend
-  labels:
-    app: p5loom
+  namespace: p5loom
 spec:
-  selector:
-    app: p5loom
-  ports:
-    - name: http
-      port: 80
-      targetPort: http
+  type: NodePort
+  selector: { app: p5loom }
+  ports: [{ name: http, port: 80, targetPort: http, nodePort: 30080 }]
 ---
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+# The updater may read and change one object: the Deployment named p5loom.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: updater, namespace: p5loom }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: updater, namespace: p5loom }
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["p5loom"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: updater, namespace: p5loom }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: updater }
+subjects: [{ kind: ServiceAccount, name: updater, namespace: p5loom }]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: updater, namespace: p5loom }
+data:
+  update.sh: |
+    # Every minute: ask the registry which image `main` is, and if it is new, put it in the Deployment.
+    repo=downshiftai/p5loom-site
+    api=https://$KUBERNETES_SERVICE_HOST:$KUBERNETES_SERVICE_PORT/apis/apps/v1/namespaces/p5loom/deployments/p5loom
+    sa=/var/run/secrets/kubernetes.io/serviceaccount
+    accept='Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json'
+    kube() { curl -fsS -m 20 --cacert $sa/ca.crt -H "Authorization: Bearer $(cat $sa/token)" "$@"; }
+    check() {
+      t=$(curl -fsS -m 20 "https://ghcr.io/token?scope=repository:$repo:pull" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+      [ -n "$t" ] || { echo "no registry token"; return; }
+      digest=$(curl -fsSI -m 20 -H "Authorization: Bearer $t" -H "$accept" "https://ghcr.io/v2/$repo/manifests/main" \
+        | tr -d '\r' | sed -n 's/^[Dd]ocker-[Cc]ontent-[Dd]igest: *//p')
+      case "$digest" in sha256:*) ;; *) echo "no digest for main"; return ;; esac
+      now=$(kube "$api") || { echo "cannot read the deployment"; return; }
+      case "$now" in *"\"image\": \"ghcr.io/$repo@$digest\""*|*"\"image\":\"ghcr.io/$repo@$digest\""*) return ;; esac
+      kube -o /dev/null -X PATCH -H 'Content-Type: application/strategic-merge-patch+json' "$api" \
+        -d "{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"p5loom\",\"image\":\"ghcr.io/$repo@$digest\"}]}}}}" \
+        && echo "$(date -u +%FT%TZ) deployed $digest"
+    }
+    trap 'exit 0' TERM INT
+    while :; do check; sleep 60 & wait $!; done
+---
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: p5loom
-  namespace: dawnshift-frontend
-  labels:
-    app: p5loom
+  name: updater
+  namespace: p5loom
+  labels: { app: updater }
 spec:
-  ingressClassName: traefik
-  rules:
-    - host: p5loom.dawnshift.co
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: p5loom
-                port:
-                  name: http
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: updater }
+  template:
+    metadata:
+      labels: { app: updater }
+    spec:
+      serviceAccountName: updater
+      dnsPolicy: Default      # public names only; the cluster API is reached by address
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: updater
+          image: docker.io/curlimages/curl:8.11.1
+          command: ["sh", "/app/update.sh"]
+          resources:
+            requests: { cpu: 5m, memory: 8Mi }
+            limits: { cpu: 100m, memory: 48Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts: [{ name: app, mountPath: /app, readOnly: true }]
+      volumes: [{ name: app, configMap: { name: updater } }]
