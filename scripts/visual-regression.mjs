@@ -49,8 +49,6 @@ try {
     ids.length,
   );
   await page.evaluate(() => document.fonts.ready);
-  // The dawn wash follows scroll; hold it at the top so every run starts from the same page.
-  await page.evaluate(() => document.documentElement.style.setProperty("--dawn-p", "0"));
 
   for (const id of ids) {
     const el = await page.$(`[data-demo="${id}"]`);

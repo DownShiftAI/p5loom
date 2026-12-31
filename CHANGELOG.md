@@ -7,6 +7,8 @@
 - Fixed: the MCP reference and element list now cover data tables and every chart element.
 - Changed: unknown fields are refused, with a suggestion. A picture draws at most 200,000 shapes.
 - Changed: new light and dark themes and chart style. `accent` is now indigo.
+- Added: three examples to move: cooling drinks, a solar eclipse, and a square wave built from sine waves.
+- Changed: the website has a new look that matches the pictures, one menu on phones, grouped docs links, and a playground that can be used without writing JSON.
 - Added: `series-1` to `series-6` colours, `heading` on axes and `label` on paths.
 
 ## 0.1.0

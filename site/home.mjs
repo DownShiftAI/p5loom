@@ -1,73 +1,113 @@
-// The home page: the Dawnshift horizon. A headline that rises on load, a sunrise drawn by p5loom itself, and the
-// plain facts about the library below it. Numbers come from the library, never typed in here.
+// The home page. The opening shows the whole idea in one picture: the words of a request, and the thread that runs from
+// each of them into the line it became. site.js draws the threads (see "loom" there); without it the words stay
+// underlined in the colour of their line. Numbers come from the library, never typed in here.
 
-import { MAX_POINTS } from "../src/policy.js";
+import { readFileSync } from "node:fs";
+import { MAX_SPEC_BYTES } from "../src/policy.js";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-const sunrise = (caption) =>
-  `<figure class="demo"><div class="demo-stage" data-demo="sunrise" data-follow-theme role="group" aria-label="${esc(caption)}"></div><figcaption>${esc(caption)}</figcaption></figure>`;
+const live = (id, label, extra = "") =>
+  `<div class="live" data-demo="${id}" data-follow-theme data-fit${extra} role="group" aria-label="${esc(label)}"></div>`;
+
+const circle = JSON.parse(readFileSync(new URL("../examples/hello-circle.json", import.meta.url), "utf8"));
+const circleSpec = `{
+  "version": ${circle.version},
+  "seed": ${circle.seed},
+  "canvas": ${JSON.stringify(circle.canvas).replace(/([:,{])/g, "$1 ").replace("}", " }")},
+  "elements": [
+    ${circle.elements.map((e) => JSON.stringify(e).replace(/([:,{])/g, "$1 ").replace("}", " }").replace(' "r"', '\n      "r"')).join(",\n    ")}
+  ]
+}`;
 
 export const HOME = {
   path: "/",
   title: "Overview",
-  description: "p5loom turns a plain JSON spec into a themed, seeded, accessible p5.js visualisation.",
+  description: "Describe a chart or a drawing in plain words. p5loom draws it, with sliders you can move to see what changes.",
   demos: true,
   body: `
 <section class="hero" aria-labelledby="hero-title">
-  <div class="hero-grid">
-    <div class="hero-copy">
-      <p class="kicker">Open source. MIT licence. Built on p5.js.</p>
-      <h1 id="hero-title"><span class="rise"><span>Describe the picture.</span></span><span class="rise"><span>p5loom draws it.</span></span></h1>
-      <p class="lede">A picture is a short JSON spec. The spec is data, not code, so it can be stored, shared and checked before anything draws. Colours are theme tokens, so light and dark just work. Randomness comes from a seed, so a saved spec is a saved picture. Every picture ships with a text description for screen readers.</p>
-      <div class="hero-actions">
-        <a class="btn" href="/playground.html">Open the playground</a>
-        <a class="btn btn-line" href="/docs/getting-started.html">Read the quick start</a>
-      </div>
-    </div>
-    <div class="hero-art">
-      ${sunrise("A sunrise drawn from a spec: random dots for stars, a sun on the horizon.")}
-    </div>
+  <h1 id="hero-title">Describe a picture. <span>Then move it.</span></h1>
+  <div class="intro">
+    <p class="lede">Ask your AI app for a chart or a drawing in plain words. p5loom draws it, and gives you sliders to see what changes.</p>
+    <p class="actions"><a class="btn" href="/playground.html">Try the playground</a> <a class="btn line" href="/docs/mcp.html">Connect your AI app</a></p>
   </div>
-  <div class="horizon-line" aria-hidden="true"></div>
-</section>
-
-<section aria-labelledby="why-title">
-  <div class="bar"><strong id="why-title">Why a spec</strong><span>Data, not code</span></div>
-  <div class="pair">
-    <div class="pair-text">
-      <p>A spec can be saved, diffed, shared in a link, written by a model, and checked before anything draws. It cannot run code. There is no function, script or URL in it that a browser would act on.</p>
-      <p>The library turns a spec into a plan of drawing operations first. Only then does p5.js touch a canvas. The tests check the plan without a browser.</p>
-    </div>
-    <figure class="demo pair-demo">
-      <div class="demo-stage" data-demo="hello-circle" data-follow-theme role="group" aria-label="A single accent circle, drawn from a spec."></div>
-      <figcaption>The smallest spec: one circle, one token.</figcaption>
-    </figure>
+  <div class="loom" data-loom>
+    <blockquote class="request">
+      <p>Show how <span class="spool s4">hot chai,</span> <span class="spool s3">warm water</span> <span class="spool s2">and cold lassi</span> reach room temperature.</p>
+    </blockquote>
+    ${live("cooling-drinks", "A chart of chai, water and lassi reaching room temperature, with a slider for time.")}
   </div>
 </section>
 
-<section aria-labelledby="what-title">
-  <div class="bar"><strong id="what-title">What you get</strong><span>Five element types, two themes</span></div>
-  <div class="cards">
-    <article class="card"><h3>Five element types</h3><p>Circle, rectangle, line, scatter and seeded random dots. Enough for charts, diagrams and generative art, and small enough to read in one sitting.</p></article>
-    <article class="card"><h3>Two themes, one layout</h3><p>Light and dark share every coordinate. A theme changes colours only. Body text and accents meet WCAG contrast in both.</p></article>
-    <article class="card"><h3>Reproducible</h3><p>A seed fixes the random sequence on every platform. The library never calls Math.random, so a saved spec is a saved picture.</p></article>
-    <article class="card"><h3>Accessible by default</h3><p>Each canvas gets a role, a label and a visually hidden caption built from the spec's counts. It says what is there, not what it means.</p></article>
-    <article class="card"><h3>Safe to accept from anywhere</h3><p>Specs are validated before use. Code-like keys, function values and script or data URLs are refused. The size is capped at 512 KB.</p></article>
-    <article class="card"><h3>No dependencies</h3><p>Plain ES modules. The library needs only p5.js on the page, and the site serves its own fonts.</p></article>
+<section class="row" aria-labelledby="move-title">
+  <div class="words">
+    <h2 id="move-title">Move one thing and watch the rest</h2>
+    <p>Slide the Moon across the Sun. Then make the Moon a little smaller: it no longer covers the Sun, and a bright ring is left. That is an annular eclipse.</p>
+    <p><a href="/playground.html#example=eclipse">Open the eclipse in the playground</a></p>
+  </div>
+  ${live("eclipse", "The Moon in front of the Sun, with sliders for its place and size.")}
+</section>
+
+<section class="row flip" aria-labelledby="compare-title">
+  <div class="words">
+    <h2 id="compare-title">Compare ideas on one chart</h2>
+    <p>Add sine waves together and the curve turns into a square wave. Switch each line on or off to see what the extra waves do. Every line keeps its colour and carries its own name.</p>
+    <p><a href="/playground.html#example=square-wave">Open the waves in the playground</a></p>
+  </div>
+  ${live("square-wave", "One, three and nine sine waves added together, with a switch for each line.")}
+</section>
+
+<section class="row top-aligned" aria-labelledby="ai-title">
+  <div class="words">
+    <h2 id="ai-title">Use it from your AI app</h2>
+    <p>p5loom has an MCP server, the standard way to give an AI app a new tool. It runs on your own computer and is free.</p>
+    <p><a href="/docs/mcp.html">Set it up for Claude, Cursor or VS Code</a></p>
+  </div>
+  <ol class="steps">
+    <li><strong>Connect it once.</strong> Download the code, then add the server. In Claude Code that is one line:
+      <pre class="code"><code>claude mcp add p5loom -- node /path/to/p5loom/bin/p5loom-mcp.mjs</code></pre></li>
+    <li><strong>Ask for a picture.</strong> The AI app writes a short description called a spec. p5loom checks it and lists any mistakes, so the app can correct them.</li>
+    <li><strong>Get it back and move it.</strong> The picture comes back as an SVG image. Put the spec in the <a href="/playground.html">playground</a> to use its sliders.</li>
+  </ol>
+</section>
+
+<section class="row flip top-aligned" aria-labelledby="spec-title">
+  <div class="words">
+    <h2 id="spec-title">A picture is a few lines of text</h2>
+    <p>This is a whole spec and the picture it makes. You can save it, share it in a link, or change it by hand.</p>
+    <ul class="facts">
+      <li><strong>It cannot run code.</strong> A spec is checked before anything is drawn. Scripts are refused, and so is anything over ${MAX_SPEC_BYTES / 1024} KB.</li>
+      <li><strong>It is the same every time.</strong> Random dots follow a seed number, so a saved spec is a saved picture.</li>
+      <li><strong>It can be read aloud.</strong> Every picture has a text description that says what is drawn.</li>
+      <li><strong>It works in light and dark.</strong> A spec names colours, and each theme supplies readable ones.</li>
+    </ul>
+  </div>
+  <div class="spec-pair">
+    <pre class="code"><code>${esc(circleSpec)}</code></pre>
+    ${live("hello-circle", "One circle, drawn from the spec beside it.")}
   </div>
 </section>
 
-<section aria-labelledby="next-title">
-  <div class="bar"><strong id="next-title">Where to go next</strong><span>Up to ${MAX_POINTS.toLocaleString("en-GB")} points a shape</span></div>
-  <ul class="next">
-    <li><a href="/docs/getting-started.html"><span>Getting started</span><strong>Put a picture on a page in five minutes.</strong></a></li>
-    <li><a href="/docs/spec.html"><span>Spec reference</span><strong>Every field, its limits and what it means.</strong></a></li>
-    <li><a href="/docs/elements.html"><span>Elements</span><strong>The five element types, each with a live example.</strong></a></li>
-    <li><a href="/docs/themes.html"><span>Themes and contrast</span><strong>The tokens, and the contrast ratios the tests hold.</strong></a></li>
-    <li><a href="/docs/api.html"><span>API</span><strong>mount, validateSpec, buildPlan and the rest.</strong></a></li>
-    <li><a href="/playground.html"><span>Playground</span><strong>Edit a spec and watch the picture change.</strong></a></li>
-  </ul>
+<section class="paths" aria-labelledby="next-title">
+  <h2 id="next-title">Where to go next</h2>
+  <div>
+    <h3>To learn or teach</h3>
+    <ul>
+      <li><a href="/docs/examples.html">Examples</a> to open and change</li>
+      <li><a href="/playground.html">Playground</a>, where you can edit without writing JSON</li>
+      <li><a href="/docs/charts.html">Charts</a> from your own numbers</li>
+    </ul>
+  </div>
+  <div>
+    <h3>To build with it</h3>
+    <ul>
+      <li><a href="/docs/getting-started.html">Getting started</a>: a picture on your page</li>
+      <li><a href="/docs/spec.html">Spec reference</a>: every field and its limits</li>
+      <li><a href="/docs/integrations.html">Web component, React and Vue</a></li>
+      <li><a href="/docs/security.html">Security model</a>, before you accept specs from others</li>
+    </ul>
+  </div>
 </section>
 `,
 };

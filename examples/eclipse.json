@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "seed": 7,
+  "canvas": { "width": 720, "height": 440 },
+  "controls": [
+    { "id": "moon", "type": "slider", "label": "Move the Moon", "min": 0.2, "max": 0.8, "step": 0.005, "value": 0.4 },
+    { "id": "size", "type": "slider", "label": "Moon size", "min": 0.22, "max": 0.3, "step": 0.005, "value": 0.27 },
+    { "id": "stars", "type": "toggle", "label": "Show the stars", "value": true }
+  ],
+  "elements": [
+    { "type": "random-dots", "count": 160, "fill": "muted", "radius": [0.6, 1.8], "when": "stars" },
+    { "type": "circle", "x": 0.5, "y": 0.5, "r": 0.26, "fill": "series-2" },
+    { "type": "circle", "x": { "control": "moon" }, "y": 0.5, "r": { "control": "size" }, "fill": "grid", "stroke": "muted", "weight": 1.5 }
+  ]
+}

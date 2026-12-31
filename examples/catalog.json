@@ -1,8 +1,38 @@
 [
   {
+    "id": "cooling-drinks",
+    "title": "Cooling drinks",
+    "summary": "Hot chai, warm water and cold lassi in a 30 degree room, from Newton's law of cooling. The slider uncovers the lines as time passes.",
+    "teaches": [
+      "several series",
+      "a slider that uncovers a chart",
+      "line labels"
+    ]
+  },
+  {
+    "id": "eclipse",
+    "title": "Solar eclipse",
+    "summary": "Slide the Moon across the Sun. Make the Moon smaller in the sky and a ring of Sun is left: an annular eclipse.",
+    "teaches": [
+      "sliders",
+      "a toggle",
+      "circles"
+    ]
+  },
+  {
+    "id": "square-wave",
+    "title": "Square wave from sine waves",
+    "summary": "One, three and nine sine waves added together. The more you add, the closer the line gets to a square wave.",
+    "teaches": [
+      "toggles on a chart",
+      "negative values",
+      "line crossings"
+    ]
+  },
+  {
     "id": "sunrise",
     "title": "Sunrise",
-    "summary": "Random dots for stars, a sun on the horizon, and a ground that hides what sits under it. The picture at the top of this site.",
+    "summary": "Random dots for stars, a sun on the horizon, and a ground that hides what sits under it.",
     "teaches": [
       "draw order",
       "random-dots",

@@ -78,6 +78,13 @@ try {
     const title = await page.title();
     check(title.length > 0, `${p.path} has a title`);
     await new Promise((r) => setTimeout(r, 250));
+    // No page scrolls sideways, from a small phone to a wide screen.
+    for (const width of [360, 390, 768, 1280, 1600]) {
+      await page.setViewport({ width, height: 844 });
+      await new Promise((r) => setTimeout(r, 200));
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      check(overflow <= 0, `${p.path} has no sideways scroll at ${width}px (overflow ${overflow}px)`);
+    }
     for (const prob of problems) failures.push(prob);
     if (!problems.length) passes.push(`${p.path} loads with no console errors`);
     await page.close();
@@ -96,14 +103,31 @@ try {
   // 3. Home: the overview draws its demo, the canvas is labelled for screen readers, and the theme switch works.
   {
     const { page, problems } = await open("/");
-    await page.waitForSelector("[data-demo] canvas", { timeout: 20000 });
-    check((await canvasCount(page, "[data-demo] canvas")) === 2, "home draws its two demo pictures (sunrise and circle)");
-    const label = await page.$eval("[data-demo=\"sunrise\"] canvas", (c) => c.getAttribute("role") + "|" + c.getAttribute("aria-label"));
-    check(label.startsWith("img|Visualization 960 by 560 pixels") && /(dark|light) theme/.test(label), "sunrise follows the system or chosen theme and has a text description");
-    const caption = await page.$eval("[data-demo=\"sunrise\"] .p5loom-sr-only", (e) => e.textContent);
-    check(caption.includes("1 circle element") && caption.includes("220 generated dots"), "sunrise has a visually hidden caption from the spec");
-    const dark = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--night").trim());
-    check(dark.length > 0, "design tokens are loaded from tokens.css");
+    await page.waitForFunction(() => document.querySelectorAll("[data-demo] canvas").length >= 4, { timeout: 25000 }).catch(() => {});
+    check((await canvasCount(page, "[data-demo] canvas")) === 4, "home draws its four pictures (drinks, eclipse, waves and circle)");
+    const label = await page.$eval("[data-demo=\"cooling-drinks\"] canvas", (c) => c.getAttribute("role") + "|" + c.getAttribute("aria-label"));
+    check(/^img\|Visualization \d+ by \d+ pixels/.test(label) && /(dark|light) theme/.test(label), "the opening picture follows the system or chosen theme and has a text description");
+    const caption = await page.$eval("[data-demo=\"cooling-drinks\"] .p5loom-sr-only", (e) => e.textContent);
+    check(caption.includes("3 path elements") && caption.includes("1 axes element"), "the opening picture has a visually hidden caption from the spec");
+    const ground = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ground").trim());
+    check(ground.length > 0, "design tokens are loaded from tokens.css");
+    await page.waitForFunction(() => document.querySelector("[data-loom] input[type=range]").value === "1", { timeout: 8000 }).catch(() => {});
+    check((await page.$eval("[data-loom] input[type=range]", (e) => e.value)) === "1", "the opening ends with the whole chart shown");
+    // Each thread ends where its line starts: measured on the page, against the drawn canvas.
+    const ends = await page.evaluate(() => {
+      const box = document.querySelector("[data-loom]").getBoundingClientRect();
+      const at = document.querySelector("[data-loom] canvas").getBoundingClientRect();
+      return Array.from(document.querySelectorAll(".threads .over"), (p) => {
+        const end = p.getPointAtLength(p.getTotalLength());
+        return [end.x + box.left > at.left && end.x + box.left < at.right, end.y + box.top > at.top && end.y + box.top < at.bottom];
+      });
+    });
+    check(ends.length === 3 && ends.flat().every(Boolean), "three threads run from the request into the chart");
+    const moonAt = () => page.$eval("[data-demo=\"eclipse\"] canvas", (c) => c.toDataURL());
+    const moonBefore = await moonAt();
+    await page.focus("[data-demo=\"eclipse\"] input[type=range]");
+    for (let i = 0; i < 5; i += 1) await page.keyboard.press("ArrowRight");
+    check((await moonAt()) !== moonBefore, "the Moon slider moves the picture from the keyboard");
 
     const before = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     await page.click("#theme-toggle");
@@ -262,7 +286,7 @@ try {
     await page.waitForFunction(() => document.querySelector("#pg-status")?.textContent.startsWith("Valid"), { timeout: 25000 });
     check((await canvasCount(page, "#pg-stage canvas")) === 1, "playground draws the default example");
     const desc = await page.$eval("#pg-desc", (e) => e.textContent);
-    check(desc.startsWith("Visualization 960 by 560 pixels"), "playground shows the text description");
+    check(desc.startsWith("Visualization 720 by 440 pixels"), "playground shows the text description");
 
     await page.$eval("#pg-spec", (el) => (el.value = '{"version":1,"seed":-1,"canvas":{"width":8,"height":8},"elements":[{"type":"circle","x":0.5,"y":0.5,"r":0.2,"fill":"#ff00ff"}]}'));
     await page.$eval("#pg-spec", (el) => el.dispatchEvent(new Event("input")));
@@ -276,6 +300,12 @@ try {
     await page.$eval("#pg-spec", (el) => el.dispatchEvent(new Event("input")));
     await page.waitForFunction(() => document.querySelector("#pg-problems li")?.textContent.startsWith("Not valid JSON"), { timeout: 5000 });
     check(true, "playground reports invalid JSON");
+    check((await page.$eval("#pg-problems li .fix", (e) => e.textContent)).length > 0, "a problem comes with a way to fix it");
+    await page.click("#pg-problems .linkish");
+    check(await page.evaluate(() => document.activeElement?.id === "pg-spec"), "Show me where opens the spec at the mistake");
+    await page.click("#pg-undo");
+    await page.waitForSelector("#pg-stage canvas", { timeout: 10000 });
+    check(true, "going back to the last working picture draws it again");
 
     await page.click("#pg-reset");
     await page.waitForFunction(() => document.querySelector("#pg-status")?.textContent.startsWith("Valid"), { timeout: 10000 });
@@ -288,6 +318,19 @@ try {
     await page.select("#pg-example", "random-field");
     await page.waitForFunction(() => document.querySelector("#pg-desc")?.textContent.includes("900 generated dots"), { timeout: 10000 });
     check(true, "example picker loads another example");
+
+    // Changing a picture with fields alone, no JSON.
+    await page.select("#pg-example", "bar-chart");
+    await page.click("#tab-simple");
+    await page.waitForSelector("#pg-form .grid-edit input[type=number]", { timeout: 10000 });
+    const specNow = () => page.$eval("#pg-spec", (e) => JSON.parse(e.value));
+    const rowsBefore = Object.values((await specNow()).data)[0].length;
+    await page.$eval("#pg-form .grid-edit input[type=number]", (e) => { e.value = "77"; e.dispatchEvent(new Event("input")); });
+    check(Object.values(Object.values((await specNow()).data)[0][0]).includes(77), "a number typed in the table goes into the spec");
+    await page.evaluate(() => [...document.querySelectorAll("#pg-form button")].find((b) => b.textContent === "Add a row").click());
+    check(Object.values((await specNow()).data)[0].length === rowsBefore + 1, "Add a row adds a row");
+    await page.waitForFunction(() => document.querySelector("#pg-status").textContent.startsWith("Valid") && document.querySelector("#pg-stage canvas"), { timeout: 5000 });
+    check(true, "the picture is still valid after the changes");
 
     if (shots) await page.screenshot({ path: join(shots, "playground-desktop.png"), fullPage: true });
     for (const prob of problems) failures.push(prob);
@@ -312,11 +355,18 @@ try {
     await page.close();
   }
 
-  // 7. Phones: no page scrolls sideways at 390px, and the playground stacks to one column.
-  for (const path of ["/", "/docs/spec.html", "/docs/elements.html", "/playground.html"]) {
+  // 7. Phones: the page starts near the top, and one menu holds every page.
+  for (const path of ["/", "/docs/charts.html", "/playground.html"]) {
     const { page, problems } = await open(path, 390, 844);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    check(overflow <= 0, `${path} has no sideways scroll at 390px (overflow ${overflow}px)`);
+    const top = await page.evaluate(() => document.querySelector("h1").getBoundingClientRect().top);
+    check(top < 130, `${path} starts near the top of a phone screen (heading at ${Math.round(top)}px)`);
+    const visibleNavs = () => page.$$eval("nav", (els) => els.filter((e) => e.closest("header, .docs") && !e.matches(".turn") && e.checkVisibility()).length);
+    check((await visibleNavs()) === 0, `${path} shows no menu on a phone until it is asked for`);
+    await page.click(".menu summary");
+    const links = await page.$$eval(".menu a", (els) => els.filter((e) => e.checkVisibility()).map((e) => new URL(e.href).pathname));
+    check(PAGES.every((p) => p.path === "/" || links.includes(p.path)), `${path}: the phone menu reaches every page`);
+    await page.keyboard.press("Escape");
+    check(await page.evaluate(() => !document.querySelector(".menu").open && document.activeElement.tagName === "SUMMARY"), `${path}: Escape closes the menu and returns the focus`);
     for (const prob of problems) failures.push(prob);
     if (shots && path === "/playground.html") await page.screenshot({ path: join(shots, "playground-phone.png"), fullPage: true });
     if (shots && path === "/") await page.screenshot({ path: join(shots, "home-phone.png"), fullPage: true });

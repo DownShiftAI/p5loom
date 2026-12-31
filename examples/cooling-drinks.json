@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "seed": 1,
+  "canvas": { "width": 720, "height": 440 },
+  "controls": [
+    { "id": "time", "type": "slider", "label": "Let time pass", "min": 0.1, "max": 1, "step": 0.01, "value": 1 }
+  ],
+  "data": {
+    "scale": [{ "minutes": 0, "celsius": 0 }, { "minutes": 40, "celsius": 100 }],
+    "drinks": [
+      { "minutes": 0, "chai": 90, "water": 50, "lassi": 10 },
+      { "minutes": 2, "chai": 85.4, "water": 48.5, "lassi": 11.5 },
+      { "minutes": 4, "chai": 81.1, "water": 47, "lassi": 13 },
+      { "minutes": 6, "chai": 77.2, "water": 45.7, "lassi": 14.3 },
+      { "minutes": 8, "chai": 73.6, "water": 44.5, "lassi": 15.5 },
+      { "minutes": 10, "chai": 70.2, "water": 43.4, "lassi": 16.6 },
+      { "minutes": 12, "chai": 67.1, "water": 42.4, "lassi": 17.6 },
+      { "minutes": 14, "chai": 64.3, "water": 41.4, "lassi": 18.6 },
+      { "minutes": 16, "chai": 61.6, "water": 40.5, "lassi": 19.5 },
+      { "minutes": 18, "chai": 59.2, "water": 39.7, "lassi": 20.3 },
+      { "minutes": 20, "chai": 57, "water": 39, "lassi": 21 },
+      { "minutes": 22, "chai": 54.9, "water": 38.3, "lassi": 21.7 },
+      { "minutes": 24, "chai": 53, "water": 37.7, "lassi": 22.3 },
+      { "minutes": 26, "chai": 51.2, "water": 37.1, "lassi": 22.9 },
+      { "minutes": 28, "chai": 49.6, "water": 36.5, "lassi": 23.5 },
+      { "minutes": 30, "chai": 48.1, "water": 36, "lassi": 24 },
+      { "minutes": 32, "chai": 46.7, "water": 35.6, "lassi": 24.4 },
+      { "minutes": 34, "chai": 45.4, "water": 35.1, "lassi": 24.9 },
+      { "minutes": 36, "chai": 44.2, "water": 34.7, "lassi": 25.3 },
+      { "minutes": 38, "chai": 43.1, "water": 34.4, "lassi": 25.6 },
+      { "minutes": 40, "chai": 42.1, "water": 34, "lassi": 26 }
+    ]
+  },
+  "elements": [
+    { "type": "axes", "table": "scale", "x": "minutes", "y": "celsius", "heading": "Toward room temperature" },
+    { "type": "path", "table": "drinks", "x": "minutes", "y": "chai", "stroke": "series-4", "label": "Chai" },
+    { "type": "path", "table": "drinks", "x": "minutes", "y": "water", "stroke": "series-3", "label": "Water" },
+    { "type": "path", "table": "drinks", "x": "minutes", "y": "lassi", "stroke": "series-2", "label": "Lassi" },
+    { "type": "rect", "x": { "control": "time" }, "y": 0.165, "w": 1, "h": 0.702, "fill": "bg" }
+  ]
+}

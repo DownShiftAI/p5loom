@@ -10,8 +10,9 @@ import { SKETCH_MAX_BYTES } from "../src/sketch.js";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const code = (text) => `<pre class="code"><code>${esc(text.replace(/^\n/, "").replace(/\n\s*$/, ""))}</code></pre>`;
+// A demo with a share key brings its own Theme control, so it does not follow the page.
 const demo = (id, caption, share) =>
-  `<figure class="demo"><div class="demo-stage" data-demo="${id}"${share ? ` data-share="${share}"` : ""} role="group" aria-label="${esc(caption)}"></div><figcaption>${esc(caption)}</figcaption></figure>`;
+  `<figure class="demo"><div class="demo-stage" data-demo="${id}" data-fit${share ? ` data-share="${share}"` : " data-follow-theme"} role="group" aria-label="${esc(caption)}"></div><figcaption>${esc(caption)}</figcaption></figure>`;
 
 const controlsSpec = `{
   "version": 1,
@@ -114,10 +115,11 @@ export const CONTROLS_PAGE = {
 <h1>Controls</h1>
 <p class="lede">A spec can declare controls: a slider, a toggle or a select. The library draws the inputs next to the picture and redraws when one changes. Inputs are ordinary labelled form controls, so they work with a keyboard, and every change is announced to a screen reader once the reader stops moving.</p>
 
-<div class="bar"><strong>Try it</strong><span>Move the slider, switch the horizon. The link updates.</span></div>
+<h2>Try it</h2>
+<p class="sub">Move the slider, switch the horizon. The link updates.</p>
 ${demo("controls-demo", "A sunrise with a seed, a star count, a star colour, a theme and a horizon toggle.", "controls-demo")}
 
-<div class="bar"><strong>Declare a control</strong><span>Three types</span></div>
+<h2>Declare a control</h2>
 ${code(controlsSpec)}
 <table>
   <thead><tr><th>Type</th><th>Fields</th><th>Value</th></tr></thead>
@@ -129,8 +131,8 @@ ${code(controlsSpec)}
 </table>
 <p>Every control has an <code>id</code> (lowercase letters, digits and hyphens), a <code>label</code> of up to 80 characters, and a type from ${CONTROL_TYPES.map((t) => `<code>${t}</code>`).join(", ")}. A spec can hold up to ${MAX_CONTROLS}.</p>
 
-<div class="bar"><strong>Bind a field</strong><span>{ "control": "id" }</span></div>
-<p>A field follows a control by naming it. The control's whole range must fit the field, so a coordinate can only follow a slider that runs inside 0 to 1. The validator says so when it does not.</p>
+<h2>Bind a field</h2>
+<p>A field follows a control by naming it: <code>{ "control": "id" }</code>. The control's whole range must fit the field, so a coordinate can only follow a slider that runs inside 0 to 1. The validator says so when it does not.</p>
 <table>
   <thead><tr><th>Field</th><th>Follows</th></tr></thead>
   <tbody>
@@ -144,10 +146,11 @@ ${code(controlsSpec)}
   </tbody>
 </table>
 
-<div class="bar"><strong>Share the state</strong><span>A link that reproduces this picture</span></div>
+<h2>Share the state</h2>
+<p class="sub">A link that reproduces this picture.</p>
 <p>Pass a <code>shareKey</code> to <code>mount</code> (or a <code>share-key</code> attribute) and the values that differ from the defaults are written to the address bar as one parameter, <code>p5loom-&lt;key&gt;</code>. Opening that link draws the same picture. A hand-edited value is checked against the control's range and step, so a link can never set a value the spec would refuse.</p>
 
-<div class="bar"><strong>From code</strong><span>mount returns a handle</span></div>
+<h2>From code</h2>
 ${code(`import { mount } from "p5loom";
 
 const handle = mount(element, spec, {
@@ -161,7 +164,7 @@ handle.plan();                               // the drawing plan for the current
 handle.destroy();`)}
 <p>Each change also dispatches a <code>p5loom-change</code> event on the picture, with the values as its detail.</p>
 
-<div class="bar"><strong>Keep it reproducible</strong><span>Values are data too</span></div>
+<h2>Keep it reproducible</h2>
 <p>The picture is a function of the spec and the control values, and nothing else. Values are snapped to the step and clamped to the range. Two readers with the same spec and values see the same picture, and an AI client can reproduce any state a person left the page in.</p>
 `,
 };
@@ -175,11 +178,12 @@ export const CHARTS_PAGE = {
 <h1>Charts</h1>
 <p class="lede">A chart is described by its numbers and the names of its fields. The library works out the scales, the ticks and the positions, so a chart is a table and a few elements that read from it, not a list of hand-placed coordinates.</p>
 
-<div class="bar"><strong>Bars from a table</strong><span>Zero baseline by default</span></div>
+<h2>Bars from a table</h2>
+<p class="sub">Zero baseline by default.</p>
 ${demo("bar-chart", "Six months of revenue, drawn as bars on a band x axis and a linear y axis from zero.")}
 ${code(barSpec)}
 
-<div class="bar"><strong>Scales</strong><span>band, linear, log</span></div>
+<h2>Scales</h2>
 <table>
   <thead><tr><th>Scale</th><th>For</th><th>What it does</th></tr></thead>
   <tbody>
@@ -190,7 +194,7 @@ ${code(barSpec)}
 </table>
 ${demo("log-scatter", "Visits against time on a log x axis, with points, a path and a legend.")}
 
-<div class="bar"><strong>Elements</strong><span>${CHART_TYPES.length} chart element types</span></div>
+<h2>Elements</h2>
 <table>
   <thead><tr><th>Element</th><th>Reads</th><th>Draws</th></tr></thead>
   <tbody>
@@ -207,7 +211,7 @@ ${demo("log-scatter", "Visits against time on a log x axis, with points, a path 
 <p><code>heading</code> on <code>axes</code> draws a title and makes room for it. <code>label</code> on <code>path</code> names a line at its end, so colour is never the only clue.</p>
 ${demo("multi-line", "Three made-up series on one scale, each named at the end of its line.")}
 
-<div class="bar"><strong>Limits</strong><span>Kept small on purpose</span></div>
+<h2>Limits</h2>
 <p>Up to ${MAX_TABLES} tables, each of up to ${MAX_ROWS} rows, with up to 8 fields per row. A field holds a number or a line of text up to 60 characters. A table that does not match its element (a missing field, text on a log axis, a value of zero on a log axis) is refused with the row that caused it.</p>
 `,
 };
@@ -222,7 +226,8 @@ export const INTEGRATIONS_PAGE = {
 <h1>Integrations</h1>
 <p class="lede">The picture is the same whatever draws it: a spec, mounted. p5loom ships a web component for any page, and small wrappers for React and Vue. Each wrapper takes the framework as an argument, so the library itself has no dependency on any of them.</p>
 
-<div class="bar"><strong>Web component</strong><span>Any page, no framework</span></div>
+<h2>Web component</h2>
+<p class="sub">Any page, no framework.</p>
 <p>Define the element once, then use it like an image. <code>src</code> fetches a spec; <code>spec</code> takes one inline.</p>
 ${code(elementSample)}
 <figure class="demo">
@@ -232,15 +237,15 @@ ${code(elementSample)}
   <figcaption>The element above, drawing the bar chart from its src attribute.</figcaption>
 </figure>
 
-<div class="bar"><strong>React</strong><span>A component that mounts on the client</span></div>
+<h2>React</h2>
 ${code(reactSample)}
 <p>The picture is drawn after the component mounts, never during server rendering. A new spec remounts it. New values are applied with <code>set</code>, so a slider drag does not rebuild the picture.</p>
 
-<div class="bar"><strong>Vue 3</strong><span>A component with a change event</span></div>
+<h2>Vue 3</h2>
 ${code(vueSample)}
 <p>Changing <code>spec</code> remounts the picture. Changing <code>values</code> applies them. <code>@change</code> receives the values after every change.</p>
 
-<div class="bar"><strong>Import paths</strong><span>Pick what you need</span></div>
+<h2>Import paths</h2>
 ${code(`import { mount } from "p5loom";
 import { defineP5Loom } from "p5loom/element";
 import { p5LoomComponent } from "p5loom/react";
@@ -258,14 +263,15 @@ export const CODE_MODE_PAGE = {
 <h1>Code mode</h1>
 <p class="lede">A spec is data. Sometimes a picture needs a program: an animation, a simulation, a sketch you wrote by hand. Code mode runs a p5.js sketch in a sandboxed frame, so the page that hosts it stays in control.</p>
 
-<div class="bar"><strong>Try it</strong><span>Move the pointer over the frame</span></div>
+<h2>Try it</h2>
+<p class="sub">Move the pointer over the frame.</p>
 <figure class="demo">
   <div class="demo-stage" data-sketch="rings" role="group" aria-label="A p5.js sketch running in a sandboxed frame. A circle follows the pointer."></div>
   <figcaption>A sketch in a sandboxed frame. It follows the pointer inside the frame only.</figcaption>
 </figure>
 ${code(sketchSample)}
 
-<div class="bar"><strong>What the frame cannot do</strong><span>The sandbox and the policy</span></div>
+<h2>What the frame cannot do</h2>
 <ul>
   <li>It has an opaque origin: <code>sandbox="allow-scripts"</code> and nothing else. It cannot read the host page, its cookies or storage.</li>
   <li>It makes no network requests (<code>connect-src 'none'</code>), opens no popups, and submits no forms.</li>
@@ -274,43 +280,55 @@ ${code(sketchSample)}
   <li>The sketch is limited to ${Math.round(SKETCH_MAX_BYTES / 1024)} KB.</li>
 </ul>
 
-<div class="bar"><strong>Use it for code you wrote</strong><span>Not for visitors' code</span></div>
+<h2>Use it for code you wrote</h2>
+<p class="sub">Not for visitors' code.</p>
 <p>The sandbox protects the page that hosts a sketch. It does not protect against a sketch that loops forever, which freezes its own frame and nothing else. Run code mode for sketches the page's author wrote. Do not run code that a visitor typed in, unless you have decided that is a product you want to run.</p>
 `,
 };
 
 export const MCP_PAGE = {
   path: "/docs/mcp.html",
-  title: "MCP server",
+  title: "Connect an AI app",
   description: "Connect p5loom to Claude, Cursor, VS Code or any MCP client. Open for local use, token-protected for everything else, with rate limits.",
   body: `
-<h1>MCP server</h1>
-<p class="lede">p5loom ships a Model Context Protocol server. Any MCP client can validate a spec, see what it draws, change its controls, and get the picture back as SVG. It also serves the spec reference, the JSON Schema and the examples as resources, and three prompts for common tasks. The server has no dependencies.</p>
+<h1>Connect an AI app</h1>
+<p class="lede">Add p5loom to Claude, Cursor, VS Code or any other app that supports MCP, the Model Context Protocol. Then ask for a picture in plain words.</p>
+<p>The app can check a spec, see what it draws, change its controls, and get the picture back as SVG. The server also gives it the spec reference, the JSON Schema, the examples and ${PROMPTS.length} prompts for common tasks. It has no dependencies.</p>
 
-<div class="bar"><strong>Connect from your computer</strong><span>Standard input and output</span></div>
+<h2>Get the code first</h2>
+<p>p5loom is not on npm yet, so download it with Git. You need Node.js 20 or later. Use the folder it makes in place of <code>/path/to/p5loom</code> below.</p>
+${code("git clone https://github.com/DownShiftAI/p5loom.git")}
+
+<h2>Connect from your computer</h2>
+<p class="sub">Standard input and output.</p>
 <p>Desktop and IDE clients run the server as a process. It is trusted as the user who starts it, so no token is needed. For Claude Desktop, edit <code>claude_desktop_config.json</code>:</p>
 ${code(claudeDesktop)}
 <p>For Claude Code:</p>
 ${code(claudeCode)}
 <p>Cursor, VS Code and other clients take the same command and arguments in their own MCP settings.</p>
 
-<div class="bar"><strong>Over HTTP, open</strong><span>No token, this computer only</span></div>
+<h2>Over HTTP, open</h2>
+<p class="sub">No token, this computer only.</p>
 <p>For a client that wants a URL on this machine. The server binds to 127.0.0.1 and refuses to start without a token on any other address.</p>
 ${code(httpOpen)}
 
-<div class="bar"><strong>Over HTTP, with a token</strong><span>Required for any other address</span></div>
+<h2>Over HTTP, with a token</h2>
+<p class="sub">Required for any other address.</p>
 <p>Set a token and every request must present it as <code>Authorization: Bearer &lt;token&gt;</code>. A request without it gets <code>401</code> and a <code>WWW-Authenticate</code> challenge that points at the discovery document. Tokens are stored as SHA-256 digests and compared in constant time. A token must be at least 24 characters.</p>
 ${code(httpToken)}
 <p>Several callers, each with its own token, so one can be revoked without affecting the others. The name appears in the audit log.</p>
 ${code(multiToken)}
 
-<div class="bar"><strong>Rate limits</strong><span>Every HTTP caller</span></div>
+<h2>Rate limits</h2>
+<p class="sub">Every HTTP caller.</p>
 <p>Each caller has a bucket: a burst of <code>--burst</code> requests (default 30) that refills at <code>--rate</code> a minute (default 120). A caller over its limit gets <code>429</code> with <code>Retry-After</code>. Other callers are not affected. Stdio is not rate limited, because the local user is already trusted.</p>
 
-<div class="bar"><strong>Audit trail</strong><span>One line per tool call, on stderr</span></div>
+<h2>Audit trail</h2>
+<p class="sub">One line per tool call, on stderr.</p>
 <p>Each call writes who (the caller's name, or <code>stdio</code>, or <code>open</code>), which tool, whether it succeeded, and how long it took. Arguments are never written, so a spec or a token in a request does not reach the log.</p>
 
-<div class="bar"><strong>Tools</strong><span>${TOOLS.length} tools, all pure</span></div>
+<h2>Tools</h2>
+<p class="sub">${TOOLS.length} tools, all pure.</p>
 <table>
   <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
   <tbody>
@@ -318,19 +336,20 @@ ${TOOLS.map((t) => `    <tr><td><code>${esc(t.name)}</code></td><td>${esc(t.desc
   </tbody>
 </table>
 
-<div class="bar"><strong>Resources</strong><span>${listResources().length} documents to read</span></div>
+<h2>Resources</h2>
+<p class="sub">${listResources().length} documents to read.</p>
 <table>
   <thead><tr><th>URI</th><th>What it is</th></tr></thead>
   <tbody>
 ${listResources()
-  .slice(0, 3)
+  .filter((r) => !r.uri.startsWith("p5loom://examples/"))
   .map((r) => `    <tr><td><code>${esc(r.uri)}</code></td><td>${esc(r.description)}</td></tr>`)
   .join("\n")}
     <tr><td><code>p5loom://examples/&lt;id&gt;</code></td><td>Each example spec, by id.</td></tr>
   </tbody>
 </table>
 
-<div class="bar"><strong>Prompts</strong><span>${PROMPTS.length} tasks</span></div>
+<h2>Prompts</h2>
 <table>
   <thead><tr><th>Prompt</th><th>What it does</th></tr></thead>
   <tbody>
@@ -339,7 +358,7 @@ ${PROMPTS.map((p) => `    <tr><td><code>${esc(p.name)}</code></td><td>${esc(p.de
 </table>
 <p>Pasted material is fenced as data inside each prompt, so text in it cannot change the instructions.</p>
 
-<div class="bar"><strong>Safety</strong><span>Data in, pictures out</span></div>
+<h2>Safety</h2>
 <ul>
   <li>A spec is validated before any tool draws it. Code, functions and script or data URLs are refused, as in the browser.</li>
   <li>The tools make no network calls and run no browser. Their output is SVG text or JSON.</li>
