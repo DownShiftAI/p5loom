@@ -6,7 +6,7 @@ import { assertValidSpec, validateSpec } from "./spec.js";
 import { createRng } from "./rng.js";
 import { resolveTheme } from "./theme.js";
 import { resolveSpec } from "./controls.js";
-import { planChart } from "./chart.js";
+import { planChart, chartScales } from "./chart.js";
 
 export function buildPlan(spec, values = {}) {
   assertValidSpec(spec);
@@ -20,6 +20,8 @@ export function buildPlan(spec, values = {}) {
   const rng = createRng(resolved.seed);
   const px = (x) => x * width;
   const py = (y) => y * height;
+  // From the whole spec, not only what is showing: hiding a series must not move the axes.
+  const scales = chartScales(spec.elements, resolved.data ?? {});
   const ops = [{ op: "background", colour: theme.bg }];
 
   for (const el of resolved.elements) {
@@ -47,7 +49,7 @@ export function buildPlan(spec, values = {}) {
       case "path":
       case "text":
       case "legend":
-        for (const op of planChart(el, resolved.data ?? {}, width, height, theme)) ops.push(op);
+        for (const op of planChart(el, resolved.data ?? {}, scales, width, height, theme)) ops.push(op);
         break;
       case "random-dots": {
         const [rmin, rmax] = el.radius ?? [1, 3];

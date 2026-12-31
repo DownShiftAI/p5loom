@@ -197,12 +197,13 @@ ${demo("log-scatter", "Visits against time on a log x axis, with points, a path 
     <tr><td><code>axes</code></td><td><code>table</code>, <code>x</code>, <code>y</code></td><td>Axis lines, ticks, tick labels, field names as titles, optional grid.</td></tr>
     <tr><td><code>bars</code></td><td><code>table</code>, <code>x</code>, <code>y</code></td><td>One bar per row from the baseline.</td></tr>
     <tr><td><code>points</code></td><td><code>table</code>, <code>x</code>, <code>y</code></td><td>One dot per row. <code>r</code> in pixels.</td></tr>
-    <tr><td><code>path</code></td><td><code>table</code>, <code>x</code>, <code>y</code></td><td>A polyline through the rows, in order or sorted by x.</td></tr>
+    <tr><td><code>path</code></td><td><code>table</code>, <code>x</code>, <code>y</code></td><td>A polyline through the rows, in x order.</td></tr>
     <tr><td><code>text</code></td><td><code>text</code>, <code>x</code>, <code>y</code></td><td>A label, with <code>size</code>, <code>fill</code> and <code>align</code>.</td></tr>
     <tr><td><code>legend</code></td><td><code>items</code></td><td>Swatches and labels, one per item, up to 8.</td></tr>
   </tbody>
 </table>
 <p>Optional on every table element: <code>frame</code> (where the plot sits, as four fractions of the canvas), <code>xScale</code>, <code>yScale</code>, <code>zero</code>, and <code>fill</code> or <code>stroke</code> as a theme token.</p>
+<p>Elements with the same <code>frame</code> are one chart: they share one x scale and one y scale, so two series can be compared. Give series of very different sizes separate frames. Hiding a series with a toggle leaves the axes where they are.</p>
 
 <div class="bar"><strong>Limits</strong><span>Kept small on purpose</span></div>
 <p>Up to ${MAX_TABLES} tables, each of up to ${MAX_ROWS} rows, with up to 8 fields per row. A field holds a number or a line of text up to 60 characters. A table that does not match its element (a missing field, text on a log axis, a value of zero on a log axis) is refused with the row that caused it.</p>

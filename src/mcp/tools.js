@@ -5,12 +5,13 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateSpec, ELEMENT_TYPES, SPEC_VERSION } from "../spec.js";
+import { validateSpec, ELEMENT_TYPES, ELEMENT_FIELDS, SPEC_VERSION } from "../spec.js";
 import { buildPlan } from "../plan.js";
 import { describePlan } from "../describe.js";
 import { renderSvg } from "../svg.js";
 import { resolveSpec, controlDefaults, CONTROL_TYPES, MAX_CONTROLS } from "../controls.js";
-import { MAX_SPEC_BYTES, MAX_ELEMENTS, MAX_POINTS } from "../policy.js";
+import { CHART_TYPES, SCALE_KINDS, MAX_TABLES, MAX_ROWS, MAX_FIELDS, MAX_LEGEND_ITEMS } from "../chart.js";
+import { MAX_SPEC_BYTES, MAX_ELEMENTS, MAX_POINTS, MAX_DRAW_OPS } from "../policy.js";
 import { TOKENS, THEMES } from "../theme.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -34,6 +35,7 @@ Top level
   canvas      { width, height }: integers 16 to 4096, in CSS pixels
   elements    array, at most ${MAX_ELEMENTS}; drawn in order, later ones on top
   controls    optional array, at most ${MAX_CONTROLS}; see below
+  data        optional named tables for charts; see below
 
 Coordinates are normalised: 0 is the left or top edge, 1 is the right or bottom edge.
 Colours are theme tokens only: ${TOKENS.join(", ")}. Raw colours are refused.
@@ -44,7 +46,24 @@ Elements (type: fields)
   line         points: [[x, y], ...] (2 to ${MAX_POINTS}), stroke, weight
   scatter      data: [[x, y], ...] (1 to ${MAX_POINTS}), r (pixels, default 3), fill
   random-dots  count (1 to ${MAX_POINTS}), radius: [min, max] pixels, fill
+  text         text (1 to 80 characters), x, y, size (6 to 72 pixels, default 12), align (left, center, right), fill
+  legend       x, y, items: [{ label, fill }, ...] (1 to ${MAX_LEGEND_ITEMS})
   Any element may add "when": "<toggle id>" to hide it while the toggle is off.
+
+Charts: put the numbers in data and name the fields; positions, scales and ticks are computed. Do not work out coordinates.
+  data         { "<table>": [{ "<field>": number or text, ... }, ...] }: at most ${MAX_TABLES} tables, ${MAX_ROWS} rows each, ${MAX_FIELDS} fields
+               a row. Table and field names are lowercase letters, digits and hyphens. Every row needs the fields a chart uses.
+  axes         table, x, y, yTicks (2 to 12), grid (true or false), title (true or false)
+  bars         table, x, y, fill. One bar a row, from zero.
+  points       table, x, y, r (pixels), fill
+  path         table, x, y, stroke, weight. A line through the rows, in x order.
+  Each also takes xScale and yScale (${SCALE_KINDS.join(", ")}), zero (false lets a linear y axis start above zero) and frame
+  ([left, top, right, bottom] as fractions of the canvas).
+  Elements with the same frame are one chart and share one x and one y scale. Series of very different sizes need
+  separate frames. Bars always use a band x scale.
+  Example: "data": { "sales": [{ "month": "Jan", "revenue": 120 }, { "month": "Feb", "revenue": 180 }] },
+  "elements": [{ "type": "axes", "table": "sales", "x": "month", "y": "revenue" },
+               { "type": "bars", "table": "sales", "x": "month", "y": "revenue", "fill": "accent" }]
 
 Controls
   Each control: { id, type, label, ... }. id is lowercase letters, digits and hyphens.
@@ -57,7 +76,7 @@ Controls
     Theme: a select whose options are light and dark.
   The slider's whole range must fit the field: a coordinate's slider runs inside 0 to 1.
 
-Limits: the spec is at most ${MAX_SPEC_BYTES / 1024} KB as JSON. A spec with code, functions or javascript:, data: or
+Limits: the spec is at most ${MAX_SPEC_BYTES / 1024} KB as JSON and draws at most ${MAX_DRAW_OPS} shapes. Unknown fields are refused. A spec with code, functions or javascript:, data: or
 vbscript: strings is refused. It is data, not code.`;
 
 const SPEC_SCHEMA = { type: "object", description: "A p5loom spec (see p5loom_reference)." };
@@ -114,11 +133,12 @@ export const TOOLS = [
     inputSchema: { type: "object", properties: {} },
     run: () => ({
       data: {
-        elementTypes: ELEMENT_TYPES,
+        elementTypes: [...ELEMENT_TYPES, ...CHART_TYPES],
+        fields: ELEMENT_FIELDS,
         controlTypes: CONTROL_TYPES,
         tokens: TOKENS,
         themes: Object.keys(THEMES),
-        limits: { maxElements: MAX_ELEMENTS, maxPoints: MAX_POINTS, maxControls: MAX_CONTROLS, maxSpecBytes: MAX_SPEC_BYTES },
+        limits: { maxElements: MAX_ELEMENTS, maxPoints: MAX_POINTS, maxShapes: MAX_DRAW_OPS, maxControls: MAX_CONTROLS, maxSpecBytes: MAX_SPEC_BYTES },
       },
     }),
   },

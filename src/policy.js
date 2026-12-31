@@ -3,6 +3,8 @@
 export const MAX_SPEC_BYTES = 512 * 1024;
 export const MAX_ELEMENTS = 5000;
 export const MAX_POINTS = 100000;
+// The most shapes one picture may draw, over all its elements. Without it a tiny spec could ask for gigabytes of output.
+export const MAX_DRAW_OPS = 200000;
 
 // Keys that would only make sense if a spec were code. Refused anywhere in the document.
 const CODE_KEYS = new Set(["code", "script", "eval", "function", "src", "href", "onload", "onclick", "html", "innerHTML"]);

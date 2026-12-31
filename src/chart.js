@@ -93,8 +93,11 @@ export function niceDomain(min, max, count = 5) {
 
 // A scale maps a data value to a unit position: 0 at the start of the axis, 1 at its end.
 // kind band: categories in order of first appearance, each in its own slot. linear and log: numbers.
-export function scaleFor(rows, field, kind, { includeZero = false } = {}) {
-  const raw = rows.map((r) => r[field]);
+export function scaleFor(rows, field, kind, options) {
+  return scaleOf(rows.map((r) => r[field]), field, kind, options);
+}
+
+function scaleOf(raw, field, kind, { includeZero = false } = {}) {
   if (kind === "band") {
     const labels = [...new Set(raw.map(String))];
     const index = new Map(labels.map((l, i) => [l, i]));
@@ -144,16 +147,53 @@ export function formatNumber(v) {
   return String(Number(v.toPrecision(6)));
 }
 
-// The x scale a chart uses when the spec does not name one: bars always use categories, and any other element uses
-// categories when its x field holds text, and numbers otherwise.
-function defaultX(el, rows) {
-  if (el.type === "bars") return "band";
-  if (typeof el.x !== "string") return "linear";
-  return rows.every((r) => isNum(r[el.x])) ? "linear" : "band";
+// Table elements with the same frame are one chart, so they share one x scale and one y scale. Returns a map of frame key
+// to { xKind, yKind, zero, members, conflicts }. An element that names no scale follows the one its frame uses. With none
+// named, x uses categories when there are bars or any x value is text, and numbers otherwise; y is linear.
+const frameKey = (el) => JSON.stringify(el.frame ?? DEFAULT_FRAME);
+
+export function chartFrames(elements, tables) {
+  const frames = new Map();
+  for (const el of elements) {
+    if (!TABLE_ELEMENT_TYPES.includes(el?.type) || !Object.hasOwn(tables, el.table)) continue;
+    const key = frameKey(el);
+    if (!frames.has(key)) frames.set(key, { members: [] });
+    frames.get(key).members.push(el);
+  }
+  for (const f of frames.values()) {
+    const named = (k) => [...new Set(f.members.map((el) => el[k]).filter((v) => v !== undefined))];
+    const bars = f.members.some((el) => el.type === "bars");
+    const text = f.members.some((el) => typeof el.x === "string" && !tables[el.table].every((r) => isNum(r[el.x])));
+    const xs = named("xScale");
+    if (bars && !xs.includes("band")) xs.push("band");
+    const ys = named("yScale");
+    const zeros = named("zero");
+    f.xKind = xs[0] ?? (text ? "band" : "linear");
+    f.yKind = ys[0] ?? "linear";
+    // A linear quantity starts at zero unless the frame says otherwise. A bar's length is its value, so bars always do.
+    f.zero = bars || zeros.includes(true) || !zeros.includes(false);
+    f.conflicts = [["xScale", xs], ["yScale", ys]].filter(([, kinds]) => kinds.length > 1);
+  }
+  return frames;
+}
+
+// The two scales of every frame, from the values of all its elements.
+export function chartScales(elements, tables) {
+  const scales = new Map();
+  for (const [key, f] of chartFrames(elements, tables)) {
+    const values = (axis) => f.members.flatMap((el) => tables[el.table].map((r) => r[el[axis]]));
+    const name = (axis) => [...new Set(f.members.map((el) => el[axis]))].join(", ");
+    scales.set(key, {
+      xs: scaleOf(values("x"), name("x"), f.xKind),
+      ys: scaleOf(values("y"), name("y"), f.yKind, { includeZero: f.zero }),
+      yKind: f.yKind,
+    });
+  }
+  return scales;
 }
 
 // Checks one chart element. Returns nothing; pushes problems. tables are the well formed data tables.
-export function checkChart(problems, el, path, tables, { token, number }) {
+export function checkChart(problems, el, path, tables, frames, { token, number }) {
   if (el.type === "text") {
     if (typeof el.text !== "string" || el.text.length < 1 || el.text.length > 80) problems.push(`${path}.text: 1 to 80 characters`);
     number(el.x, `${path}.x`, 0, 1);
@@ -176,7 +216,7 @@ export function checkChart(problems, el, path, tables, { token, number }) {
     number(el.y, `${path}.y`, 0, 1);
     return;
   }
-  const rows = tables[el.table];
+  const rows = Object.hasOwn(tables, el.table) ? tables[el.table] : undefined;
   if (!rows) {
     problems.push(`${path}.table: "${el.table}" is not a data table in data`);
     return;
@@ -189,8 +229,12 @@ export function checkChart(problems, el, path, tables, { token, number }) {
   }
   if (el.fill !== undefined) token(el.fill, `${path}.fill`);
   if (el.stroke !== undefined) token(el.stroke, `${path}.stroke`);
-  const xKind = el.xScale ?? defaultX(el, rows);
-  const yKind = el.yScale ?? "linear";
+  const frame = frames.get(frameKey(el));
+  const xKind = el.xScale ?? (el.type === "bars" ? "band" : frame.xKind);
+  const yKind = el.yScale ?? frame.yKind;
+  if (frame.members[0] === el) {
+    for (const [name, kinds] of frame.conflicts) problems.push(`${path}: elements that share a frame need the same ${name}, not ${kinds.join(" and ")}; use one, or give an element its own frame`);
+  }
   if (!SCALE_KINDS.includes(xKind) || !SCALE_KINDS.includes(yKind)) problems.push(`${path}: scales are band, linear or log`);
   if (el.type === "bars" && xKind !== "band" && el.xScale !== undefined) problems.push(`${path}.xScale: bars need a band x scale`);
   if (!["x", "y"].every((k) => typeof el[k] === "string")) problems.push(`${path}: x and y name fields of the table`);
@@ -210,8 +254,9 @@ export function checkChart(problems, el, path, tables, { token, number }) {
   if (el.type === "axes" && el.yTicks !== undefined) number(el.yTicks, `${path}.yTicks`, 2, 12, "yTicks: a whole number from 2 to 12", true);
 }
 
-// Ops for a chart element, in pixels. tables: the data; width/height: the canvas; theme: the colour table.
-export function planChart(el, tables, width, height, theme) {
+// Ops for a chart element, in pixels. tables: the data; scales: from chartScales; width/height: the canvas; theme: the
+// colour table.
+export function planChart(el, tables, scales, width, height, theme) {
   const rows = tables[el.table];
   const [fx0, fy0, fx1, fy1] = el.frame ?? DEFAULT_FRAME;
   const X = (u) => (fx0 + u * (fx1 - fx0)) * width;
@@ -237,11 +282,7 @@ export function planChart(el, tables, width, height, theme) {
     });
     return ops;
   }
-  const xKind = el.xScale ?? defaultX(el, rows);
-  const yKind = el.yScale ?? "linear";
-  const xs = scaleFor(rows, el.x, xKind);
-  // A linear quantity starts at zero unless the element says otherwise, so bars, points and their axes agree.
-  const ys = scaleFor(rows, el.y, yKind, { includeZero: el.zero ?? true });
+  const { xs, ys, yKind } = scales.get(frameKey(el));
   const fill = el.fill ? theme[el.fill] : theme.accent;
   const stroke = el.stroke ? theme[el.stroke] : theme.accent;
   const base = Y(ys.baseline);
@@ -287,7 +328,7 @@ export function planChart(el, tables, width, height, theme) {
     return ops;
   }
   if (el.type === "path") {
-    const ordered = xs.kind === "band" ? rows : [...rows].sort((a, b) => a[el.x] - b[el.x]);
+    const ordered = [...rows].sort((a, b) => xs.position(a[el.x]) - xs.position(b[el.x]));
     ops.push({ op: "line", points: ordered.map((row) => [xpos(row), ypos(row)]), stroke, weight: el.weight ?? 2 });
     return ops;
   }

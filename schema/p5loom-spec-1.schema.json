@@ -236,6 +236,7 @@
             "table": { "type": "string" },
             "x": { "type": "string" },
             "y": { "type": "string" },
+            "xScale": { "const": "band" },
             "yScale": { "enum": ["linear", "log"] },
             "frame": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "$ref": "#/$defs/unit" } },
             "zero": { "type": "boolean" },

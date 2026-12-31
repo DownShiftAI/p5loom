@@ -3,13 +3,58 @@
 // Controls (optional) let a field follow an interactive input: see controls.js.
 
 import { TOKENS } from "./theme.js";
-import { assertNoCode, assertSize, MAX_ELEMENTS, MAX_POINTS } from "./policy.js";
+import { assertNoCode, assertSize, MAX_ELEMENTS, MAX_POINTS, MAX_DRAW_OPS } from "./policy.js";
 import { BINDABLE, THEME_NAMES, MAX_SEED, isBinding, checkBinding, validateControls } from "./controls.js";
-import { CHART_TYPES, validateData, checkChart } from "./chart.js";
+import { CHART_TYPES, validateData, checkChart, chartFrames } from "./chart.js";
 
 export const SPEC_VERSION = 1;
 export const ELEMENT_TYPES = ["circle", "rect", "line", "scatter", "random-dots"];
 const ALL_TYPES = [...ELEMENT_TYPES, ...CHART_TYPES];
+
+// Every field an element may have. The JSON Schema lists the same ones (a test keeps the two in step).
+const TABLE_FIELDS = ["type", "when", "table", "x", "y", "xScale", "yScale", "frame", "zero"];
+export const ELEMENT_FIELDS = {
+  circle: ["type", "when", "x", "y", "r", "fill", "stroke", "weight"],
+  rect: ["type", "when", "x", "y", "w", "h", "fill", "stroke", "weight"],
+  line: ["type", "when", "points", "stroke", "weight"],
+  scatter: ["type", "when", "data", "r", "fill"],
+  "random-dots": ["type", "when", "count", "radius", "fill"],
+  axes: [...TABLE_FIELDS, "yTicks", "grid", "title", "stroke"],
+  bars: [...TABLE_FIELDS, "fill"],
+  points: [...TABLE_FIELDS, "r", "fill"],
+  path: [...TABLE_FIELDS, "weight", "stroke"],
+  text: ["type", "when", "text", "x", "y", "size", "align", "fill"],
+  legend: ["type", "when", "x", "y", "items"],
+};
+const SPEC_FIELDS = ["version", "seed", "theme", "canvas", "controls", "data", "elements"];
+
+// True when b is a with one letter added, removed or changed, or two neighbours swapped.
+function nearly(a, b) {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i += 1;
+  const [x, y] = [a.slice(i), b.slice(i)];
+  return x.slice(1) === y || x === y.slice(1) || x.slice(1) === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+}
+
+function checkFields(problems, obj, allowed, prefix) {
+  for (const key of Object.keys(obj)) {
+    if (allowed.includes(key)) continue;
+    const guess = allowed.find((f) => nearly(key, f));
+    problems.push(`${prefix}${key}: unknown field; ${guess ? `did you mean "${guess}"?` : `use ${allowed.join(", ")}`}`);
+  }
+}
+
+// How many shapes the elements can draw. A field that follows a slider counts at the slider's maximum.
+function drawOps(elements, byId, tables) {
+  let total = 0;
+  for (const el of elements) {
+    if (el?.type === "random-dots") total += (isBinding(el.count) ? byId[el.count.control]?.max : el.count) || 0;
+    else if (el?.type === "scatter") total += el.data?.length ?? 0;
+    else if (el?.type === "bars" || el?.type === "points") total += (Object.hasOwn(tables, el.table) && tables[el.table].length) || 0;
+    else total += 1;
+  }
+  return total;
+}
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
@@ -26,7 +71,7 @@ function checkNumber(problems, value, path, rule, byId, message) {
   if (!ok) problems.push(message ?? `${path}: ${rule.int ? "needs an integer" : "must be"} from ${rule.lo} to ${rule.hi}`);
 }
 
-function checkElement(problems, el, path, byId, tables) {
+function checkElement(problems, el, path, byId, tables, frames) {
   if (!el || typeof el !== "object" || Array.isArray(el)) {
     problems.push(`${path}: must be an object`);
     return;
@@ -35,12 +80,13 @@ function checkElement(problems, el, path, byId, tables) {
     problems.push(`${path}.type: "${el.type}" is not one of ${ALL_TYPES.join(", ")}`);
     return;
   }
+  checkFields(problems, el, ELEMENT_FIELDS[el.type], `${path}.`);
   if (el.when !== undefined) {
     if (typeof el.when !== "string" || !byId[el.when]) problems.push(`${path}.when: must name a toggle control`);
     else if (byId[el.when].type !== "toggle") problems.push(`${path}.when: control "${el.when}" is not a toggle`);
   }
   if (CHART_TYPES.includes(el.type)) {
-    checkChart(problems, el, path, tables, {
+    checkChart(problems, el, path, tables, frames, {
       token: (v, p) => (v === undefined ? problems.push(`${p}: a theme token is needed`) : checkColour(problems, v, p, byId)),
       number: (v, p, lo, hi, msg, int) => checkNumber(problems, v, p, { kind: "number", lo, hi, int: Boolean(int) }, byId, msg),
     });
@@ -102,6 +148,7 @@ export function validateSpec(spec) {
     return [e.message];
   }
   if (spec.version !== SPEC_VERSION) problems.push(`version: must be ${SPEC_VERSION}`);
+  checkFields(problems, spec, SPEC_FIELDS, "");
   const byId = validateControls(spec, problems);
   const tables = validateData(spec, problems);
   if (isBinding(spec.seed)) {
@@ -125,7 +172,11 @@ export function validateSpec(spec) {
     problems.push("elements: must be an array");
   } else {
     if (spec.elements.length > MAX_ELEMENTS) problems.push(`elements: at most ${MAX_ELEMENTS}`);
-    spec.elements.slice(0, MAX_ELEMENTS).forEach((el, i) => checkElement(problems, el, `elements[${i}]`, byId, tables));
+    const elements = spec.elements.slice(0, MAX_ELEMENTS);
+    const frames = chartFrames(elements, tables);
+    elements.forEach((el, i) => checkElement(problems, el, `elements[${i}]`, byId, tables, frames));
+    const total = drawOps(elements, byId, tables);
+    if (total > MAX_DRAW_OPS) problems.push(`elements: these draw ${total} shapes; a picture can hold at most ${MAX_DRAW_OPS}`);
   }
   return problems;
 }
