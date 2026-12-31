@@ -10,7 +10,16 @@ export const MAX_TABLES = 4;
 export const MAX_ROWS = 1000;
 export const MAX_FIELDS = 8;
 export const MAX_LEGEND_ITEMS = 8;
-export const DEFAULT_FRAME = [0.12, 0.08, 0.96, 0.86];
+export const DEFAULT_FRAME = [0.1, 0.1, 0.96, 0.87];
+// Pixels a heading adds above the plot.
+const HEADING_SPACE = 30;
+const MAX_BAR = 44;
+const BAR_ROUND = 4;
+// One name, no spaces: p5 quotes the whole string, so a list of fonts would be read as one font.
+export const FONT = "system-ui";
+// Extra width of the ground colour drawn under each data line. Where two lines cross, one passes over the other like
+// thread, and neither is lost.
+export const HALO = 4;
 
 const NAME_RE = /^[a-z][a-z0-9-]{0,31}$/;
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -134,7 +143,7 @@ function scaleOf(raw, field, kind, { includeZero = false } = {}) {
   const ticks = [];
   for (let i = 0; lo + i * step <= hi + step * 1e-9; i += 1) {
     const v = Number((lo + i * step).toPrecision(12));
-    ticks.push({ text: formatNumber(v), unit: unit(v) });
+    ticks.push({ text: formatNumber(v), unit: unit(v), index: Math.round(v / step) });
   }
   return { kind, lo, hi, step, position: unit, slot: null, baseline: unit(0), ticks };
 }
@@ -187,6 +196,9 @@ export function chartScales(elements, tables) {
       xs: scaleOf(values("x"), name("x"), f.xKind),
       ys: scaleOf(values("y"), name("y"), f.yKind, { includeZero: f.zero }),
       yKind: f.yKind,
+      // Room on the right for the longest line label.
+      labelled: Math.max(0, ...f.members.map((el) => (typeof el.label === "string" ? el.label.length * 7 + 12 : 0))),
+      headed: f.members.some((el) => el.heading !== undefined),
     });
   }
   return scales;
@@ -251,6 +263,8 @@ export function checkChart(problems, el, path, tables, frames, { token, number }
   };
   fieldsOk(el.x, xKind);
   fieldsOk(el.y, yKind);
+  if (el.heading !== undefined && !(typeof el.heading === "string" && el.heading.length >= 1 && el.heading.length <= 80)) problems.push(`${path}.heading: 1 to 80 characters`);
+  if (el.label !== undefined && !(typeof el.label === "string" && el.label.length >= 1 && el.label.length <= 24)) problems.push(`${path}.label: 1 to 24 characters`);
   if (el.type === "axes" && el.yTicks !== undefined) number(el.yTicks, `${path}.yTicks`, 2, 12, "yTicks: a whole number from 2 to 12", true);
 }
 
@@ -258,7 +272,11 @@ export function checkChart(problems, el, path, tables, frames, { token, number }
 // colour table.
 export function planChart(el, tables, scales, width, height, theme) {
   const rows = tables[el.table];
-  const [fx0, fy0, fx1, fy1] = el.frame ?? DEFAULT_FRAME;
+  const scale = scales.get(frameKey(el));
+  const [fx0, top, right, fy1] = el.frame ?? DEFAULT_FRAME;
+  const fx1 = scale?.labelled ? Math.max(right - scale.labelled / width, (fx0 + right) / 2) : right;
+  // Every element of a headed chart moves down together, so they stay aligned.
+  const fy0 = scale?.headed ? Math.min(top + HEADING_SPACE / height, (top + fy1) / 2) : top;
   const X = (u) => (fx0 + u * (fx1 - fx0)) * width;
   const Y = (u) => (fy1 - u * (fy1 - fy0)) * height;
   const ops = [];
@@ -277,12 +295,12 @@ export function planChart(el, tables, scales, width, height, theme) {
   if (el.type === "legend") {
     el.items.forEach((item, i) => {
       const y = el.y * height + i * 18;
-      ops.push({ op: "rect", x: el.x * width, y: y - 9, w: 10, h: 10, fill: theme[item.fill], stroke: undefined, weight: 0 });
+      ops.push({ op: "rect", x: el.x * width, y: y - 9, w: 10, h: 10, round: 2, fill: theme[item.fill], stroke: undefined, weight: 0 });
       ops.push({ op: "text", x: el.x * width + 16, y: y, text: item.label, size: 12, fill: theme.fg, align: "left" });
     });
     return ops;
   }
-  const { xs, ys, yKind } = scales.get(frameKey(el));
+  const { xs, ys, yKind } = scale;
   const fill = el.fill ? theme[el.fill] : theme.accent;
   const stroke = el.stroke ? theme[el.stroke] : theme.accent;
   const base = Y(ys.baseline);
@@ -292,44 +310,50 @@ export function planChart(el, tables, scales, width, height, theme) {
   if (el.type === "axes") {
     const grid = el.grid !== false;
     const axis = theme.muted;
-    const count = el.yTicks ?? 5;
-    const yTicks = yKind === "log" ? ys.ticks : thin(ys.ticks, count);
+    const yTicks = yKind === "log" ? ys.ticks : thinFromZero(ys.ticks, el.yTicks ?? 7);
+    // Values are measured from zero, so when zero is on the plot the strong line is there, not at the bottom.
+    const floor = Y(Math.max(0, ys.baseline));
     for (const t of yTicks) {
       const y = Y(t.unit);
       if (grid) ops.push({ op: "line", points: [[X(0), y], [X(1), y]], stroke: theme.grid, weight: 1 });
-      ops.push({ op: "line", points: [[X(0) - 4, y], [X(0), y]], stroke: axis, weight: 1 });
-      ops.push({ op: "text", x: X(0) - 8, y: y + 4, text: t.text, size: 11, fill: axis, align: "right" });
+      ops.push({ op: "text", x: X(0) - 8, y: y + 4, text: t.text, size: 12, fill: axis, align: "right" });
     }
-    ops.push({ op: "line", points: [[X(0), Y(0)], [X(1), Y(0)]], stroke: axis, weight: 1 });
-    ops.push({ op: "line", points: [[X(0), Y(0)], [X(0), Y(1)]], stroke: axis, weight: 1 });
-    for (const t of thin(xs.ticks, 12)) {
-      ops.push({ op: "line", points: [[X(t.unit), Y(0)], [X(t.unit), Y(0) + 4]], stroke: axis, weight: 1 });
-      ops.push({ op: "text", x: X(t.unit), y: Y(0) + 18, text: clip(t.text), size: 11, fill: axis, align: "center" });
+    ops.push({ op: "line", points: [[X(0), floor], [X(1), floor]], stroke: axis, weight: 1 });
+    // As many labels as fit side by side, judged by the longest one.
+    const longest = Math.max(...xs.ticks.map((t) => clip(t.text).length));
+    const room = Math.floor((X(1) - X(0)) / (longest * 7 + 12));
+    for (const t of thin(xs.ticks, Math.max(1, Math.min(12, room)))) {
+      ops.push({ op: "text", x: X(t.unit), y: Y(0) + 18, text: clip(t.text), size: 12, fill: axis, align: "center" });
     }
     if (el.title !== false) {
-      ops.push({ op: "text", x: X(1), y: Y(0) + 34, text: clip(el.x), size: 12, fill: theme.fg, align: "right" });
-      ops.push({ op: "text", x: X(0), y: Y(1) - 8, text: clip(el.y), size: 12, fill: theme.fg, align: "left" });
+      ops.push({ op: "text", x: X(1), y: Y(0) + 38, text: clip(el.x), size: 12, fill: axis, align: "right" });
+      ops.push({ op: "text", x: X(0), y: Y(1) - 10, text: clip(el.y), size: 12, fill: axis, align: "left" });
     }
+    if (el.heading !== undefined) ops.push({ op: "text", x: X(0), y: Y(1) - 34, text: el.heading, size: 17, fill: theme.fg, align: "left", bold: true });
     return ops;
   }
   if (el.type === "bars") {
     const slot = xs.slot * (fx1 - fx0) * width;
-    const w = slot * 0.6;
+    const w = Math.min(slot * 0.6, MAX_BAR);
     for (const row of rows) {
       const x = xpos(row);
       const top = ypos(row);
-      ops.push({ op: "rect", x: x - w / 2, y: Math.min(top, base), w, h: Math.abs(base - top), fill, stroke: undefined, weight: 0 });
+      ops.push({ op: "rect", x: x - w / 2, y: Math.min(top, base), w, h: Math.abs(base - top), round: Math.min(BAR_ROUND, w / 2, Math.abs(base - top)) * (top <= base ? 1 : -1), fill, stroke: undefined, weight: 0 });
     }
     return ops;
   }
   if (el.type === "points") {
-    const r = el.r ?? 3;
-    for (const row of rows) ops.push({ op: "circle", x: xpos(row), y: ypos(row), d: 2 * r, fill, stroke: undefined, weight: 0 });
+    const r = el.r ?? 4;
+    for (const row of rows) ops.push({ op: "circle", x: xpos(row), y: ypos(row), d: 2 * r, fill, stroke: theme.bg, weight: 2 });
     return ops;
   }
   if (el.type === "path") {
     const ordered = [...rows].sort((a, b) => xs.position(a[el.x]) - xs.position(b[el.x]));
-    ops.push({ op: "line", points: ordered.map((row) => [xpos(row), ypos(row)]), stroke, weight: el.weight ?? 2 });
+    ops.push({ op: "line", points: ordered.map((row) => [xpos(row), ypos(row)]), stroke, weight: el.weight ?? 2.5, halo: theme.bg });
+    if (el.label !== undefined) {
+      const last = ordered.at(-1);
+      ops.push({ op: "text", x: xpos(last) + 8, y: ypos(last) + 4, text: el.label, size: 12, fill: theme.fg, align: "left", bold: true });
+    }
     return ops;
   }
   return ops;
@@ -340,6 +364,13 @@ function thin(list, n) {
   if (list.length <= n) return list;
   const step = Math.ceil(list.length / n);
   return list.filter((_, i) => i % step === 0);
+}
+
+// The same for a linear axis, counting from zero, so zero is never the label that goes missing.
+function thinFromZero(ticks, n) {
+  let kept = ticks;
+  for (let every = 2; kept.length > n && every <= ticks.length; every += 1) kept = ticks.filter((t) => t.index % every === 0);
+  return kept;
 }
 
 function clip(s) {

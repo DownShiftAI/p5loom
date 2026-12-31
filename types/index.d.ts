@@ -5,7 +5,7 @@ export const SPEC_VERSION: 1;
 export const ELEMENT_TYPES: readonly ["circle", "rect", "line", "scatter", "random-dots"];
 export const CHART_TYPES: readonly ["axes", "bars", "points", "path", "text", "legend"];
 
-export type Token = "bg" | "fg" | "accent" | "muted" | "grid";
+export type Token = "bg" | "fg" | "accent" | "muted" | "grid" | "series-1" | "series-2" | "series-3" | "series-4" | "series-5" | "series-6";
 export type ThemeName = "light" | "dark";
 export interface Binding {
   control: string;
@@ -35,6 +35,10 @@ export type Element =
       xScale?: "band" | "linear" | "log";
       yScale?: "linear" | "log";
       zero?: boolean;
+      /** axes only: a title drawn above the plot. The plot makes room for it. */
+      heading?: string;
+      /** path only: the series' name, drawn at the end of its line. */
+      label?: string;
       frame?: [number, number, number, number];
       fill?: Token;
       stroke?: Token;

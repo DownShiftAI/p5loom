@@ -39,6 +39,7 @@ Top level
 
 Coordinates are normalised: 0 is the left or top edge, 1 is the right or bottom edge.
 Colours are theme tokens only: ${TOKENS.join(", ")}. Raw colours are refused.
+One series: accent. Several: series-1, series-2, ... in that order, each named by a path label or a legend. Keep a series' token when others change.
 
 Elements (type: fields)
   circle       x, y, r (r is a fraction of the smaller side), fill, stroke, weight
@@ -53,10 +54,11 @@ Elements (type: fields)
 Charts: put the numbers in data and name the fields; positions, scales and ticks are computed. Do not work out coordinates.
   data         { "<table>": [{ "<field>": number or text, ... }, ...] }: at most ${MAX_TABLES} tables, ${MAX_ROWS} rows each, ${MAX_FIELDS} fields
                a row. Table and field names are lowercase letters, digits and hyphens. Every row needs the fields a chart uses.
-  axes         table, x, y, yTicks (2 to 12), grid (true or false), title (true or false)
+  axes         table, x, y, yTicks (2 to 12), grid (true or false), title (true or false: the field names),
+               heading (the chart's title, 1 to 80 characters; the plot makes room for it)
   bars         table, x, y, fill. One bar a row, from zero.
   points       table, x, y, r (pixels), fill
-  path         table, x, y, stroke, weight. A line through the rows, in x order.
+  path         table, x, y, stroke, weight, label (the series' name, drawn at the line's end). A line through the rows, in x order.
   Each also takes xScale and yScale (${SCALE_KINDS.join(", ")}), zero (false lets a linear y axis start above zero) and frame
   ([left, top, right, bottom] as fractions of the canvas).
   Elements with the same frame are one chart and share one x and one y scale. Series of very different sizes need

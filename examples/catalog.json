@@ -101,5 +101,16 @@
       "legend",
       "zero false"
     ]
+  },
+  {
+    "id": "multi-line",
+    "title": "Three series on one scale",
+    "summary": "Three lines share one y scale and carry their own names. The numbers are made up.",
+    "teaches": [
+      "several series",
+      "series colours",
+      "line labels",
+      "heading"
+    ]
   }
 ]

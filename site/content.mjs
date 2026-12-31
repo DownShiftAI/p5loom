@@ -245,6 +245,7 @@ ${demo("random-field", "random-dots: 900 dots from seed 2024.")}
     <tr><td><code>fg</code></td><td>${swatch("light", "fg")} ${THEMES.light.fg}</td><td>${swatch("dark", "fg")} ${THEMES.dark.fg}</td><td>Default line colour and primary ink.</td></tr>
     <tr><td><code>accent</code></td><td>${swatch("light", "accent")} ${THEMES.light.accent}</td><td>${swatch("dark", "accent")} ${THEMES.dark.accent}</td><td>The thing you want to notice. Default for fills.</td></tr>
     <tr><td><code>muted</code></td><td>${swatch("light", "muted")} ${THEMES.light.muted}</td><td>${swatch("dark", "muted")} ${THEMES.dark.muted}</td><td>Secondary ink: trend lines, context.</td></tr>
+    <tr><td><code>series-1</code> to <code>series-6</code></td><td>${[1, 2, 3, 4, 5, 6].map((i) => swatch("light", `series-${i}`)).join(" ")}</td><td>${[1, 2, 3, 4, 5, 6].map((i) => swatch("dark", `series-${i}`)).join(" ")}</td><td>Several series in one chart. Use them in order: neighbours stay apart for colour-blind readers. <code>accent</code> is the same colour as <code>series-1</code>.</td></tr>
     <tr><td><code>grid</code></td><td>${swatch("light", "grid")} ${THEMES.light.grid}</td><td>${swatch("dark", "grid")} ${THEMES.dark.grid}</td><td>Guide lines and frames. Decorative, so it is held to a lower bar.</td></tr>
   </tbody>
 </table>

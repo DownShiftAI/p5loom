@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "seed": 1,
+  "theme": "dark",
+  "canvas": {
+    "width": 640,
+    "height": 400
+  },
+  "data": {
+    "power": [
+      {
+        "year": 2019,
+        "solar": 12,
+        "wind": 38,
+        "coal": 95
+      },
+      {
+        "year": 2020,
+        "solar": 19,
+        "wind": 41,
+        "coal": 84
+      },
+      {
+        "year": 2021,
+        "solar": 31,
+        "wind": 46,
+        "coal": 80
+      },
+      {
+        "year": 2022,
+        "solar": 48,
+        "wind": 52,
+        "coal": 71
+      },
+      {
+        "year": 2023,
+        "solar": 66,
+        "wind": 60,
+        "coal": 58
+      },
+      {
+        "year": 2024,
+        "solar": 92,
+        "wind": 64,
+        "coal": 45
+      }
+    ]
+  },
+  "elements": [
+    {
+      "type": "axes",
+      "table": "power",
+      "x": "year",
+      "y": "solar",
+      "heading": "Solar overtakes coal (sample data)",
+      "title": false
+    },
+    {
+      "type": "path",
+      "table": "power",
+      "x": "year",
+      "y": "coal",
+      "stroke": "series-4",
+      "label": "Coal"
+    },
+    {
+      "type": "path",
+      "table": "power",
+      "x": "year",
+      "y": "wind",
+      "stroke": "series-1",
+      "label": "Wind"
+    },
+    {
+      "type": "path",
+      "table": "power",
+      "x": "year",
+      "y": "solar",
+      "stroke": "series-2",
+      "label": "Solar"
+    }
+  ]
+}

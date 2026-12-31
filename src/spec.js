@@ -19,10 +19,10 @@ export const ELEMENT_FIELDS = {
   line: ["type", "when", "points", "stroke", "weight"],
   scatter: ["type", "when", "data", "r", "fill"],
   "random-dots": ["type", "when", "count", "radius", "fill"],
-  axes: [...TABLE_FIELDS, "yTicks", "grid", "title", "stroke"],
+  axes: [...TABLE_FIELDS, "yTicks", "grid", "title", "heading", "stroke"],
   bars: [...TABLE_FIELDS, "fill"],
   points: [...TABLE_FIELDS, "r", "fill"],
-  path: [...TABLE_FIELDS, "weight", "stroke"],
+  path: [...TABLE_FIELDS, "weight", "stroke", "label"],
   text: ["type", "when", "text", "x", "y", "size", "align", "fill"],
   legend: ["type", "when", "x", "y", "items"],
 };

@@ -77,7 +77,7 @@ The same spec as data, for any tool that reads JSON:
 }
 ```
 
-Coordinates run from 0 to 1, so the picture scales with its canvas. Colours are tokens (`bg`, `fg`, `accent`, `muted`, `grid`); the theme decides their values. A spec can't contain code: functions, scripts, and `javascript:`, `data:` or `vbscript:` strings are refused.
+Coordinates run from 0 to 1, so the picture scales with its canvas. Colours are tokens (`bg`, `fg`, `accent`, `muted`, `grid`, and `series-1` to `series-6`); the theme decides their values. A spec can't contain code: functions, scripts, and `javascript:`, `data:` or `vbscript:` strings are refused.
 
 ## Controls
 
@@ -178,7 +178,7 @@ Requires Node.js 20 or later. Browser tests need Google Chrome (set `CHROME_PATH
 
 ```sh
 npm install
-npm test                 # unit tests (164)
+npm test                 # unit tests (186)
 npm run docs             # build the site into dist/
 npm run test:docs        # site build, links, policy and example checks
 npm run serve            # serve dist/ on http://127.0.0.1:4173 with the production policy

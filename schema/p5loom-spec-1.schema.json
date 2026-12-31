@@ -66,7 +66,7 @@
     }
   },
   "$defs": {
-    "token": { "enum": ["bg", "fg", "accent", "muted", "grid"] },
+    "token": { "enum": ["bg", "fg", "accent", "muted", "grid", "series-1", "series-2", "series-3", "series-4", "series-5", "series-6"] },
     "unit": { "type": "number", "minimum": 0, "maximum": 1 },
     "binding": {
       "type": "object",
@@ -212,6 +212,7 @@
           "properties": {
             "type": { "const": "axes" },
             "when": { "$ref": "#/$defs/when" },
+            "heading": { "type": "string", "minLength": 1, "maxLength": 80 },
             "table": { "type": "string" },
             "x": { "type": "string" },
             "y": { "type": "string" },
@@ -278,7 +279,8 @@
             "frame": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "$ref": "#/$defs/unit" } },
             "zero": { "type": "boolean" },
             "weight": { "type": "number", "minimum": 0, "maximum": 64 },
-            "stroke": { "$ref": "#/$defs/colour" }
+            "stroke": { "$ref": "#/$defs/colour" },
+            "label": { "type": "string", "minLength": 1, "maxLength": 24 }
           }
         },
         {

@@ -140,7 +140,7 @@ test("the SVG writer keeps text anchors and escapes the words", () => {
   spec.elements.push({ type: "text", x: 0.5, y: 0.9, text: "a < b & \"c\"", align: "right" });
   const svg = renderSvg(buildPlan(spec));
   assert.match(svg, /text-anchor="end"[^>]*>a &lt; b &amp; &quot;c&quot;<\/text>/);
-  assert.match(svg, /text-anchor="middle" font-family="sans-serif">Jan<\/text>/);
+  assert.match(svg, /text-anchor="middle" font-family="system-ui, sans-serif">Jan<\/text>/);
 });
 
 test("a chart that uses a control still follows it", () => {

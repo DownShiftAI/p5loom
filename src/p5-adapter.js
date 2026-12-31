@@ -1,6 +1,8 @@
 // Replays a drawing plan on a p5 instance. Browser only: it needs a p5 constructor and a DOM element.
 // Kept thin on purpose: all decisions are already made in plan.js.
 
+import { FONT, HALO } from "./chart.js";
+
 export function replayPlan(p, plan) {
   p.resizeCanvas(plan.width, plan.height);
   p.noLoop();
@@ -13,6 +15,8 @@ export function replayPlan(p, plan) {
     if (op.op === "text") {
       p.noStroke();
       p.fill(op.fill);
+      p.textFont(FONT);
+      p.textStyle(op.bold ? p.BOLD : p.NORMAL);
       p.textSize(op.size);
       const align = op.align === "center" ? p.CENTER : op.align === "right" ? p.RIGHT : p.LEFT;
       p.textAlign(align, p.BASELINE);
@@ -31,15 +35,21 @@ export function replayPlan(p, plan) {
         p.circle(op.x, op.y, op.d);
         break;
       case "rect":
-        p.rect(op.x, op.y, op.w, op.h);
+        if (op.round > 0) p.rect(op.x, op.y, op.w, op.h, op.round, op.round, 0, 0);
+        else if (op.round < 0) p.rect(op.x, op.y, op.w, op.h, 0, 0, -op.round, -op.round);
+        else p.rect(op.x, op.y, op.w, op.h);
         break;
       case "line":
         p.noFill();
-        p.stroke(op.stroke);
-        p.strokeWeight(op.weight);
-        p.beginShape();
-        for (const [x, y] of op.points) p.vertex(x, y);
-        p.endShape();
+        p.strokeJoin(op.halo ? p.ROUND : p.MITER);
+        for (const [stroke, weight] of [[op.halo, op.weight + HALO], [op.stroke, op.weight]]) {
+          if (!stroke) continue;
+          p.stroke(stroke);
+          p.strokeWeight(weight);
+          p.beginShape();
+          for (const [x, y] of op.points) p.vertex(x, y);
+          p.endShape();
+        }
         break;
     }
   }

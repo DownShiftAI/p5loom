@@ -15,9 +15,9 @@
     ]
   },
   "elements": [
-    { "type": "axes", "table": "pages", "x": "visits", "y": "minutes", "xScale": "log", "yScale": "linear", "zero": false },
-    { "type": "points", "table": "pages", "x": "visits", "y": "minutes", "xScale": "log", "yScale": "linear", "zero": false, "fill": "accent", "r": 5 },
-    { "type": "path", "table": "pages", "x": "visits", "y": "minutes", "xScale": "log", "yScale": "linear", "zero": false, "stroke": "muted", "weight": 1.5 },
+    { "type": "axes", "table": "pages", "x": "visits", "y": "minutes", "xScale": "log", "yScale": "linear", "zero": false, "heading": "Time on page grows with visits" },
+    { "type": "path", "table": "pages", "x": "visits", "y": "minutes", "stroke": "muted", "weight": 1.5 },
+    { "type": "points", "table": "pages", "x": "visits", "y": "minutes", "fill": "accent", "r": 5 },
     { "type": "legend", "x": 0.7, "y": 0.1, "items": [{ "label": "Page", "fill": "accent" }] }
   ]
 }

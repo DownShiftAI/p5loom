@@ -65,7 +65,7 @@ console.log(JSON.stringify(out));
   check(got.problems.length === 0, "the bundled bar chart validates");
   check(got.description.startsWith("Visualization 640 by 400 pixels"), `the description is built (${got.description.slice(0, 40)}...)`);
   check(got.svg, "renderSvg returns an SVG document");
-  check(got.resolved === 3, "resolveSpec returns the elements to draw");
+  check(got.resolved === 2, "resolveSpec returns the elements to draw");
   check(got.schemaTitle === "p5loom spec, version 1", "the schema export reads back");
   check(got.mcpHandle === "function", "the MCP subpath export loads");
 

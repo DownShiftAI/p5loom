@@ -12,6 +12,7 @@ import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
 import { startServer } from "./serve-docs.mjs";
+import { EXAMPLES } from "../site/examples.mjs";
 import { PAGES, NOT_FOUND } from "../site/content.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -118,7 +119,7 @@ try {
   }
 
   // 4. Docs pages draw every demo they promise.
-  const demoCounts = { "/docs/elements.html": 5, "/docs/examples.html": 10, "/docs/themes.html": 1, "/docs/getting-started.html": 1 };
+  const demoCounts = { "/docs/elements.html": 5, "/docs/examples.html": EXAMPLES.length, "/docs/themes.html": 1, "/docs/getting-started.html": 1 };
   for (const [path, expected] of Object.entries(demoCounts)) {
     const { page, problems } = await open(path);
     await page.waitForFunction(
@@ -184,8 +185,8 @@ try {
   // 4d. Charts, integrations, code mode, the second nav row, live announcements and shareable state.
   {
     const { page, problems } = await open("/docs/charts.html");
-    await page.waitForFunction(() => document.querySelectorAll("[data-demo] canvas").length >= 2, { timeout: 25000 }).catch(() => {});
-    check((await canvasCount(page, "[data-demo] canvas")) === 2, "charts page draws its two chart pictures");
+    await page.waitForFunction(() => document.querySelectorAll("[data-demo] canvas").length >= 3, { timeout: 25000 }).catch(() => {});
+    check((await canvasCount(page, "[data-demo] canvas")) === 3, "charts page draws its three chart pictures");
     const bars = await page.$eval("[data-demo=\"bar-chart\"] .p5loom-sr-only", (e) => e.textContent);
     check(bars.includes("6 bars") || bars.includes("1 bars") || bars.includes("bars element"), "the bar chart caption names its element");
     const subnav = await page.$$eval("nav.subnav a", (els) => els.length);

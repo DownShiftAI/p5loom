@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: chart elements that share a frame now share one x and one y scale. Bars line up with their labels, and two series can be compared.
+- Fixed: an axis that crosses zero always shows zero. Bars always start at zero.
+- Fixed: the MCP reference and element list now cover data tables and every chart element.
+- Changed: unknown fields are refused, with a suggestion. A picture draws at most 200,000 shapes.
+- Changed: new light and dark themes and chart style. `accent` is now indigo.
+- Added: `series-1` to `series-6` colours, `heading` on axes and `label` on paths.
+
 ## 0.1.0
 
 First release.

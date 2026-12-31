@@ -204,6 +204,8 @@ ${demo("log-scatter", "Visits against time on a log x axis, with points, a path 
 </table>
 <p>Optional on every table element: <code>frame</code> (where the plot sits, as four fractions of the canvas), <code>xScale</code>, <code>yScale</code>, <code>zero</code>, and <code>fill</code> or <code>stroke</code> as a theme token.</p>
 <p>Elements with the same <code>frame</code> are one chart: they share one x scale and one y scale, so two series can be compared. Give series of very different sizes separate frames. Hiding a series with a toggle leaves the axes where they are.</p>
+<p><code>heading</code> on <code>axes</code> draws a title and makes room for it. <code>label</code> on <code>path</code> names a line at its end, so colour is never the only clue.</p>
+${demo("multi-line", "Three made-up series on one scale, each named at the end of its line.")}
 
 <div class="bar"><strong>Limits</strong><span>Kept small on purpose</span></div>
 <p>Up to ${MAX_TABLES} tables, each of up to ${MAX_ROWS} rows, with up to 8 fields per row. A field holds a number or a line of text up to 60 characters. A table that does not match its element (a missing field, text on a log axis, a value of zero on a log axis) is refused with the row that caused it.</p>
