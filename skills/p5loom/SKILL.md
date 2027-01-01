@@ -20,6 +20,8 @@ A p5loom picture is a JSON object called a spec. It holds data and names, never 
 5. Call `p5loom_describe` and check that the counts match what you meant to draw.
 6. Call `p5loom_render_svg`. Save the SVG to a file when the user wants to keep it, and give them the spec too, so they can change it in the playground: https://p5loom.dawnshift.co/playground.html
 
+For a Markdown document, put the spec in a code block whose language is `p5loom`, with the caption after that word. It is drawn only where p5loom's Markdown support is installed; for GitHub, `p5loom-md` makes SVG files: https://p5loom.dawnshift.co/docs/markdown.html
+
 ## Rules for a clear chart
 
 - Use only numbers the user gave or that you can source. If you made some up to show an idea, say so in the chart's heading.

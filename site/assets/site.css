@@ -360,3 +360,7 @@ textarea#pg-spec {
 @media (forced-colors: active) {
   input[type="range"] { -webkit-appearance: auto; appearance: auto; }
 }
+
+/* ---- a picture from a Markdown block ---- */
+.p5loom-md { margin: 0; }
+.p5loom-md svg { max-width: 100%; height: auto; }

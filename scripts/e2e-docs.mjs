@@ -240,6 +240,33 @@ try {
     await page.close();
   }
   {
+    // A page whose Markdown is already HTML. p5.js is loaded on this page, so the block gets its slider.
+    const { page, problems } = await open("/docs/integrations.html");
+    await page.waitForFunction(() => window.p5 && document.querySelector("p5-loom canvas"), { timeout: 25000 }).catch(() => {});
+    const got = await page.evaluate(async () => {
+      const { drawCodeBlocks } = await import("/lib/markdown.js");
+      const spec = await (await fetch("/examples/controls-demo.json")).text();
+      const make = (text) => {
+        const pre = document.createElement("pre");
+        pre.appendChild(document.createElement("code")).className = "language-p5loom";
+        pre.firstChild.textContent = text;
+        return pre;
+      };
+      const article = document.createElement("article");
+      document.querySelector("main").append(article);
+      article.append(make(spec), make('{ "version": "<img src=x>" }'));
+      const live = drawCodeBlocks(article, { p5: window.p5 });
+      const seen = { live, inputs: article.querySelectorAll("input").length, problem: article.querySelector(".p5loom-problem")?.textContent ?? "", img: article.querySelectorAll("img").length };
+      article.replaceChildren(make(spec));
+      return { ...seen, still: drawCodeBlocks(article), svg: article.querySelectorAll("figure svg").length };
+    });
+    check(got.live === 1 && got.inputs > 0, `a Markdown block in the page gets its controls (${JSON.stringify(got)})`);
+    check(got.problem.includes("version") && got.img === 0, "a block with a mistake lists it, as text");
+    check(got.still === 1 && got.svg === 1, "without p5.js the block is a still picture");
+    for (const prob of problems) failures.push(prob);
+    await page.close();
+  }
+  {
     const { page, problems } = await open("/docs/code-mode.html");
     await page.waitForSelector("[data-sketch] iframe", { timeout: 15000 }).catch(() => {});
     const attrs = await page.$eval("[data-sketch] iframe", (f) => ({ sandbox: f.getAttribute("sandbox"), src: f.getAttribute("src") })).catch(() => ({}));

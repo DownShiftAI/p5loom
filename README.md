@@ -31,6 +31,7 @@ p5loom turns a small JSON spec into a [p5.js](https://p5js.org) visualisation. T
 - **Charts from data:** named tables, band, linear and log scales, axes, bars, points, paths, text and legends. Scales and ticks are computed from the numbers.
 - **Code mode:** run a p5.js sketch you wrote in a sandboxed frame, with no network and a strict content policy.
 - **Wrappers:** a `<p5-loom>` web component, plus React and Vue components. The core has no dependencies.
+- **Markdown:** a `p5loom` code block becomes a picture, in your docs site or a GitHub README.
 - **SVG output** from the same plan as the browser picture, for documents and for AI clients.
 - **MCP server:** lets any MCP client validate, describe and draw specs, read the reference, schema and examples, and use prompts for common tasks. It runs over stdio or HTTP, with optional bearer-token authentication and rate limits.
 - **Accessible by default:** text alternatives, WCAG contrast in both themes, keyboard-operable controls, reduced-motion support.
@@ -174,6 +175,28 @@ import { p5LoomVueComponent } from "p5loom/vue"; // const P5Loom = p5LoomVueComp
 
 Each wrapper takes its framework as an argument, so the core library has no dependency on React or Vue.
 
+## Markdown
+
+Name a code block `p5loom`, and the spec inside it becomes a picture:
+
+````md
+```p5loom Friday is the busiest day
+{ "version": 1, "seed": 1, "canvas": { "width": 640, "height": 360 }, "elements": [] }
+```
+````
+
+```js
+import { markdownItP5Loom, remarkP5Loom, drawCodeBlocks } from "p5loom/markdown";
+```
+
+There is a plugin for markdown-it, one for remark, and a function for pages that are already HTML. For a GitHub README, which takes no plugins, this command writes the pictures as SVG files:
+
+```sh
+npx -y -p github:DownShiftAI/p5loom p5loom-md README.src.md -o README.md
+```
+
+See the [Markdown page](https://p5loom.dawnshift.co/docs/markdown.html).
+
 ## Accessibility
 
 - Every picture has a role, a label and a visually hidden caption built from its counts. The text says what is drawn, not what it means.
@@ -194,7 +217,7 @@ Many sketches in the gallery follow challenges by Daniel Shiffman on [The Coding
 | Path | Contents |
 | --- | --- |
 | `src/` | The library, including `src/mcp/` (the MCP server), `chart.js`, `controls.js`, `sketch.js`, and the wrappers |
-| `bin/` | `p5loom-mcp.mjs`, the MCP command |
+| `bin/` | `p5loom-mcp.mjs`, the MCP command, and `p5loom-md.mjs`, the Markdown command |
 | `schema/` | The JSON Schema for version 1 specs |
 | `types/` | TypeScript declarations |
 | `styles/` | Optional default stylesheet for pictures and controls |
@@ -211,11 +234,11 @@ Requires Node.js 20 or later. Browser tests need Google Chrome (set `CHROME_PATH
 
 ```sh
 npm install
-npm test                 # unit and security tests (227)
+npm test                 # unit and security tests (239)
 npm run docs             # build the site into dist/
 npm run test:docs        # site build, links, policy and example checks
 npm run serve            # serve dist/ on http://127.0.0.1:4173 with the production policy
-npm run e2e:docs         # browser tests (264 checks)
+npm run e2e:docs         # browser tests (277 checks)
 npm run sketches         # run every gallery sketch and check that it draws
 npm run posters          # redraw the gallery pictures (after npm run docs)
 npm run visual           # screenshot each example and compare with test/visual/baseline

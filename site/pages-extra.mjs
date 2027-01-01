@@ -8,6 +8,7 @@ import { listResources } from "../src/mcp/resources.js";
 import { CONTROL_TYPES, MAX_CONTROLS } from "../src/controls.js";
 import { CHART_TYPES, MAX_TABLES, MAX_ROWS } from "../src/chart.js";
 import { SKETCH_MAX_BYTES } from "../src/sketch.js";
+import { MAX_PICTURES, blockHtml } from "../src/markdown.js";
 import { code } from "./highlight.mjs";
 import { conversation, numbersToHeights, sandbox } from "./motion.mjs";
 import { APPS, ASK_AI, PLUGIN, RUN, P5_TAG } from "./setup.mjs";
@@ -243,6 +244,86 @@ ${code(`import { mount } from "p5loom";
 import { defineP5Loom } from "p5loom/element";
 import { p5LoomComponent } from "p5loom/react";
 import { p5LoomVueComponent } from "p5loom/vue";`)}
+`,
+};
+
+const markdownSpec = `{
+  "version": 1,
+  "seed": 1,
+  "canvas": { "width": 640, "height": 360 },
+  "data": {
+    "visits": [
+      { "day": "Mon", "people": 42 },
+      { "day": "Tue", "people": 58 },
+      { "day": "Wed", "people": 51 },
+      { "day": "Thu", "people": 73 },
+      { "day": "Fri", "people": 96 }
+    ]
+  },
+  "elements": [
+    { "type": "axes", "table": "visits",
+      "x": "day", "y": "people", "grid": true },
+    { "type": "bars", "table": "visits",
+      "x": "day", "y": "people", "fill": "accent" }
+  ]
+}`;
+const markdownCaption = "Friday is the busiest day (made-up numbers)";
+
+export const MARKDOWN_PAGE = {
+  path: "/docs/markdown.html",
+  title: "Markdown",
+  description: "Write a p5loom block in Markdown and get a picture: with markdown-it, remark, in the browser, or as SVG files for GitHub.",
+  body: `
+<h1>Markdown</h1>
+<p class="lede">Put a spec in a code block, and name the block <code>p5loom</code>. Your page shows the picture instead of the code.</p>
+
+<h2>Write a block</h2>
+<p class="sub">The words after p5loom are the caption.</p>
+${code(`## Visits this week
+
+\`\`\`p5loom ${markdownCaption}
+${markdownSpec}
+\`\`\``)}
+<p>It becomes this:</p>
+<div class="demo">${blockHtml(markdownSpec, markdownCaption)}</div>
+<p>If the spec has a mistake, the page lists what is wrong in the picture's place. The rest of the page is not affected.</p>
+
+<h2>In a GitHub README</h2>
+<p class="sub">Also for GitLab, npm, and any place where you can't add a plugin.</p>
+<p>These sites do not know p5loom, so turn the blocks into SVG files first. Write your text in one file and let the command make the other:</p>
+${code(`npx -y -p github:DownShiftAI/p5loom p5loom-md README.src.md -o README.md`)}
+<p>It writes <code>README.md</code>, and the pictures in <code>README-images</code> beside it. Commit both. The source file is never changed, and if a block has a mistake nothing is written.</p>
+
+<h2>markdown-it</h2>
+<p class="sub">Also VitePress and Eleventy, which are built on it.</p>
+${code(`import MarkdownIt from "markdown-it";
+import { markdownItP5Loom } from "p5loom/markdown";
+
+const html = new MarkdownIt().use(markdownItP5Loom).render(text);`)}
+
+<h2>remark</h2>
+${code(`import { remark } from "remark";
+import remarkHtml from "remark-html";
+import { remarkP5Loom } from "p5loom/markdown";
+
+const html = String(await remark().use(remarkP5Loom).use(remarkHtml, { sanitize: false }).process(text));`)}
+<p>The picture is HTML, so later steps must let HTML through. <code>sanitize: false</code> does that, and it lets through any other HTML in the text too. Use it only for text you trust, or clean the text before this step.</p>
+
+<h2>In the browser</h2>
+<p class="sub">For Markdown that is already HTML. Here the sliders work too.</p>
+${code(`import { drawCodeBlocks } from "p5loom/markdown";
+
+drawCodeBlocks(document.querySelector("article"), { p5: window.p5 });`)}
+<p>It looks for <code>&lt;code class="language-p5loom"&gt;</code>, which most Markdown tools write. Leave out <code>p5</code> to get still pictures without loading p5.js.</p>
+
+<h2>Good to know</h2>
+<ul>
+  <li>Except in the browser with p5.js, pictures are still: a slider shows its starting value.</li>
+  <li>A page draws up to ${MAX_PICTURES} pictures. Blocks after that stay as code.</li>
+  <li>For <code>p5loom-md</code>, a block inside a list must start at most three spaces in.</li>
+  <li>A picture uses the spec's own theme. It does not follow a reader's dark mode.</li>
+  <li>Add <code>p5loom/styles.css</code> so wide pictures shrink on phones.</li>
+</ul>
 `,
 };
 

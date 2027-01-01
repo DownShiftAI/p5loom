@@ -14,7 +14,7 @@ import { code } from "./highlight.mjs";
 import { GALLERY_PAGES } from "./sketch-pages.mjs";
 import { sameSeed, specToPicture } from "./motion.mjs";
 import { INSTALL, P5_TAG } from "./setup.mjs";
-import { CONTROLS_PAGE, MCP_PAGE, CHARTS_PAGE, INTEGRATIONS_PAGE, CODE_MODE_PAGE } from "./pages-extra.mjs";
+import { CONTROLS_PAGE, MCP_PAGE, CHARTS_PAGE, INTEGRATIONS_PAGE, MARKDOWN_PAGE, CODE_MODE_PAGE } from "./pages-extra.mjs";
 
 // Swatch classes (sw-light-bg and so on) are generated from the theme table in the build, so no inline styles are needed.
 const swatch = (t, k) => `<span class="sw sw-${t}-${k}" aria-hidden="true"></span>`;
@@ -62,6 +62,7 @@ export const DOC_GROUPS = [
     pages: [
       { href: "/docs/api.html", label: "API" },
       { href: "/docs/integrations.html", label: "Integrations" },
+      { href: "/docs/markdown.html", label: "Markdown" },
       { href: "/docs/code-mode.html", label: "Code mode" },
     ],
   },
@@ -107,6 +108,7 @@ export const PAGES = [
   CONTROLS_PAGE,
   CHARTS_PAGE,
   INTEGRATIONS_PAGE,
+  MARKDOWN_PAGE,
   CODE_MODE_PAGE,
   MCP_PAGE,
   ...GALLERY_PAGES,

@@ -19,7 +19,8 @@
     "creative-coding",
     "mcp-server",
     "ai",
-    "llm"
+    "llm",
+    "markdown"
   ],
   "homepage": "https://p5loom.dawnshift.co",
   "license": "MIT",
@@ -48,12 +49,18 @@
     "./element": "./src/element.js",
     "./react": "./src/react.js",
     "./vue": "./src/vue.js",
+    "./markdown": {
+      "types": "./types/markdown.d.ts",
+      "default": "./src/markdown.js"
+    },
     "./schema.json": "./schema/p5loom-spec-1.schema.json",
     "./package.json": "./package.json",
     "./examples/*": "./examples/*"
   },
   "bin": {
-    "p5loom-mcp": "./bin/p5loom-mcp.mjs"
+    "p5loom": "bin/p5loom-mcp.mjs",
+    "p5loom-mcp": "bin/p5loom-mcp.mjs",
+    "p5loom-md": "bin/p5loom-md.mjs"
   },
   "files": [
     "src",
@@ -91,11 +98,14 @@
   },
   "devDependencies": {
     "ajv": "^8.20.0",
+    "markdown-it": "^15.3.0",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
     "puppeteer-core": "^26.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "remark": "^15.0.1",
+    "remark-html": "^16.0.1",
     "vue": "^3.5.45"
   },
   "repository": {

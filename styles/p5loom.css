@@ -10,3 +10,6 @@
 .p5loom-sr-only {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
+.p5loom-md svg { display: block; max-width: 100%; height: auto; }
+.p5loom-md figcaption { margin-top: 8px; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.p5loom-problem { white-space: pre-wrap; }

@@ -107,6 +107,7 @@ export const HOME = {
       <li><a href="/docs/getting-started.html">Getting started</a>: a picture on your page</li>
       <li><a href="/docs/spec.html">Spec reference</a>: every field and its limits</li>
       <li><a href="/docs/integrations.html">Web component, React and Vue</a></li>
+      <li><a href="/docs/markdown.html">Markdown, for docs and READMEs</a></li>
       <li><a href="/docs/security.html">Security model</a>, before you accept specs from others</li>
     </ul>
   </div>
