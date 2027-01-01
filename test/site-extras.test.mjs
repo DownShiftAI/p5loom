@@ -95,6 +95,6 @@ test("the Claude Code plugin names real files and the version of the package", (
 });
 
 test("anime.js is served with its licence", () => {
-  assert.match(readFileSync(join(root, "site/assets/vendor/anime.esm.min.js"), "utf8").slice(0, 200), /v5\.1\.0[\s\S]*MIT/);
+  assert.match(readFileSync(join(root, "site/assets/vendor/anime-5.1.0.min.js"), "utf8").slice(0, 200), /v5\.1\.0[\s\S]*MIT/);
   assert.match(readFileSync(join(root, "site/assets/vendor/anime-LICENSE.txt"), "utf8"), /MIT License/);
 });

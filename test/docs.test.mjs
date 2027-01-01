@@ -165,3 +165,10 @@ test("the nginx config sends every other production header too", async () => {
     assert.ok(conf.includes(`add_header ${name} "${value}" always;`), `nginx.conf is missing ${name}`);
   }
 });
+
+test("an error is never cached, and scripts are checked for a newer release", () => {
+  const conf = readFileSync(join(import.meta.dirname, "..", "deploy", "nginx.conf"), "utf8");
+  assert.doesNotMatch(conf, /add_header Cache-Control "public/, "a fixed public Cache-Control would also be sent with a 404");
+  assert.match(conf, /default\s+"no-store";/);
+  assert.match(conf, /"~\^\(200\|206\|304\):"\s+"no-cache";/);
+});

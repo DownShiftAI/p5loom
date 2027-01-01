@@ -1,5 +1,5 @@
 // Plays the explaining pictures (site/motion.mjs) with anime.js, and adds a copy button to each code sample.
-import { animate, createDrawable, createTimeline } from "/assets/vendor/anime.esm.min.js";
+import { animate, createDrawable, createTimeline } from "/assets/vendor/anime-5.1.0.min.js";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const STEP = 420;

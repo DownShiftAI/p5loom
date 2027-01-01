@@ -76,6 +76,8 @@ jobs:
           $k -n p5loom rollout status deploy/updater --timeout=120s
           curl -fsS --retry 10 --retry-all-errors --retry-delay 2 http://127.0.0.1:7850/healthz
           curl -fsSI http://127.0.0.1:7850/ | grep -i content-security-policy
+          curl -sI http://127.0.0.1:7850/assets/missing.js | grep -i "cache-control: no-store"
+          curl -fsSI http://127.0.0.1:7850/assets/site.js | grep -i "cache-control: no-cache"
           values | diff before.txt -
           docker stats --no-stream p5loom-k3s
       - name: the updater can read and change the site, and nothing else
