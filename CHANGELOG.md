@@ -29,7 +29,7 @@ Other changes:
 - Added: five mathematics examples: sunflower seeds, times tables on a circle, the normal curve, doubling, and pi from dots.
 - Added: Markdown support. A `p5loom` code block becomes a picture, with plugins for markdown-it and remark, a browser function, and the `p5loom-md` command for GitHub READMEs.
 - Added: releases publish themselves from a version tag, to npm and the MCP registry, with no stored token.
-- Website: 110 p5.js sketches with their code (85 Coding Train challenges and 25 from mathematics), coloured code samples with copy buttons, and moving diagrams.
+- Website: 111 p5.js sketches with their code (86 Coding Train challenges and 25 from mathematics), coloured code samples with copy buttons, and moving diagrams.
 
 ## 0.1.0
 

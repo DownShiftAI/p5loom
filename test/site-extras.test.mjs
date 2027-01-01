@@ -99,3 +99,11 @@ test("anime.js is served with its licence", () => {
   assert.match(readFileSync(join(root, "site/assets/vendor/anime-5.1.0.min.js"), "utf8").slice(0, 200), /v5\.1\.0[\s\S]*MIT/);
   assert.match(readFileSync(join(root, "site/assets/vendor/anime-LICENSE.txt"), "utf8"), /MIT License/);
 });
+
+test("every sketch has a height its frame has room for, and the same one in its code", () => {
+  for (const s of SKETCHES) {
+    assert.ok([400, 448].includes(s.height), `${s.id}: ${s.height}`); // .sketch-stage and .sketch-stage.tall in site.css
+    const size = /createCanvas\(640, (\d+)/.exec(s.source);
+    if (size) assert.equal(Number(size[1]), s.height, s.id);
+  }
+});
