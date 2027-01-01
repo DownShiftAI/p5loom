@@ -6,10 +6,7 @@ import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HEADERS, CSP } from "../site/security-headers.mjs";
-
-// Sketch frames are embedded by this site, so they allow their own origin as a parent. Every other page allows none.
-const FRAME_HEADERS = { ...HEADERS, "Content-Security-Policy": CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'"), "X-Frame-Options": "SAMEORIGIN", "Permissions-Policy": "accelerometer=*, gyroscope=*, camera=(), microphone=(), geolocation=(), payment=(), usb=()" };
+import { HEADERS, FRAME_HEADERS } from "../site/security-headers.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const TYPES = {

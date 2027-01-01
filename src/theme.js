@@ -43,7 +43,7 @@ export function contrast(a, b) {
 }
 
 export function resolveTheme(name = "light") {
-  const t = THEMES[name];
+  const t = Object.hasOwn(THEMES, name) ? THEMES[name] : null;
   if (!t) throw new RangeError(`unknown theme "${name}"; use one of: ${Object.keys(THEMES).join(", ")}`);
   return { ...t };
 }

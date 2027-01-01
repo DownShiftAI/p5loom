@@ -17,6 +17,8 @@ export function assertNoCode(value, path = "spec") {
     return;
   }
   if (typeof value === "function") throw new TypeError(`${path}: functions are not allowed in a spec`);
+  // JSON has no lists with gaps, but a list made in JavaScript can have them, and the checks would step over a gap.
+  if (Array.isArray(value) && Object.keys(value).length !== value.length) throw new TypeError(`${path}: a list must have no gaps`);
   if (value && typeof value === "object") {
     for (const [k, v] of Object.entries(value)) {
       if (CODE_KEYS.has(k)) throw new TypeError(`${path}.${k}: this key is not allowed in a spec`);

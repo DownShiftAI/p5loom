@@ -53,7 +53,7 @@ export function createAuth({ tokens = [], host = "127.0.0.1", allowOpen = false 
     // The identity for a request, or null when the request is not allowed. In open mode everything is allowed.
     identify(authorization) {
       if (mode === "open") return { name: "open", mode };
-      const match = /^Bearer ([\x21-\x7e]+)$/.exec(authorization ?? "");
+      const match = /^Bearer ([\x21-\x7e]+)$/i.exec(authorization ?? "");
       if (!match) return null;
       const candidate = digest(match[1]);
       let found = null;

@@ -40,6 +40,7 @@ export function defineP5Loom({ p5 = globalThis.p5, tagName = "p5-loom" } = {}) {
     }
 
     disconnectedCallback() {
+      this._token += 1; // a spec still on its way must not be drawn on an element that has left the page
       this.teardown();
     }
 
@@ -65,6 +66,7 @@ export function defineP5Loom({ p5 = globalThis.p5, tagName = "p5-loom" } = {}) {
     teardown() {
       this._handle?.destroy();
       this._handle = null;
+      this.textContent = ""; // an earlier error message, if there was one
     }
 
     async load() {
@@ -90,19 +92,11 @@ export function defineP5Loom({ p5 = globalThis.p5, tagName = "p5-loom" } = {}) {
         return;
       }
       if (token !== this._token) return;
-      if (!spec) {
-        this.textContent = "";
-        return;
-      }
+      if (!spec) return;
       try {
         const share = this.getAttribute("share-key") ?? undefined;
-        this._handle = mount(this, spec, {
-          p5,
-          shareKey: share,
-          onChange: (values, id) => {
-            this.dispatchEvent(new CustomEvent("p5loom-change", { detail: { id, value: values[id], values }, bubbles: true }));
-          },
-        });
+        // The picture's own p5loom-change event bubbles up through this element, so none is sent from here.
+        this._handle = mount(this, spec, { p5, shareKey: share });
       } catch (err) {
         this.textContent = `The picture could not be drawn: ${err.message}`;
       }

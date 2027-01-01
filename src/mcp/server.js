@@ -11,6 +11,7 @@
 // Every tool call is written to the audit log as one JSON line on stderr: which caller, which tool, whether it
 // succeeded, and how long it took. Arguments are never logged.
 
+import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { createServer } from "node:http";
 import { callTool, toolList } from "./tools.js";
@@ -19,7 +20,7 @@ import { listPrompts, getPrompt } from "./prompts.js";
 import { createAuth, tokensFromEnv } from "./auth.js";
 import { createRateLimiter } from "./ratelimit.js";
 
-export const SERVER_INFO = { name: "p5loom", version: "0.1.0" };
+export const SERVER_INFO = { name: "p5loom", version: JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version };
 const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const INSTRUCTIONS =
   "p5loom turns a JSON spec into a p5.js picture. Read p5loom://reference or call p5loom_reference first. " +
@@ -66,8 +67,12 @@ export function handle(msg, ctx = {}) {
         const name = msg.params?.name;
         if (typeof name !== "string") return notification ? null : error(msg.id, -32602, "tools/call needs a tool name");
         const started = Date.now();
-        result = callTool(name, msg.params?.arguments ?? {});
-        if (ctx.audit) ctx.audit({ t: new Date().toISOString(), identity, tool: name, ok: !result.isError, ms: Date.now() - started });
+        // A call that fails is logged too, and so is a tool that does not exist.
+        try {
+          result = callTool(name, msg.params?.arguments ?? {});
+        } finally {
+          ctx.audit?.({ t: new Date().toISOString(), identity, tool: name.slice(0, 64), ok: Boolean(result && !result.isError), ms: Date.now() - started });
+        }
         break;
       }
       case "resources/list":
@@ -122,6 +127,8 @@ export function serveStdio({ input = process.stdin, output = process.stdout, aud
   return rl;
 }
 
+// A host name and port as they may be repeated in a reply: nothing that could end a quoted header value.
+const PLAIN_HOST = /^[\w.:[\]-]{1,255}$/;
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
 function localOrigin(origin) {
@@ -132,6 +139,8 @@ function localOrigin(origin) {
   }
 }
 
+class BodyTooLarge extends RangeError {}
+
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let size = 0;
@@ -139,8 +148,8 @@ function readBody(req) {
     req.on("data", (c) => {
       size += c.length;
       if (size > MAX_BODY) {
-        reject(new RangeError("request body is larger than 1 MB"));
-        req.destroy();
+        chunks.length = 0;
+        reject(new BodyTooLarge("request body is larger than 1 MB"));
         return;
       }
       chunks.push(c);
@@ -161,15 +170,19 @@ export function serveHttp({ port = 7340, host = "127.0.0.1", tokens = tokensFrom
   const limiter = createRateLimiter({ perMinute: rate.perMinute ?? 120, burst: rate.burst ?? 30, now });
   const auditFn = audit === false ? null : audit;
 
-  const server = createServer(async (req, res) => {
-    const base = `http://${req.headers.host ?? `${host}:${port}`}`;
+  async function answer(req, res) {
+    const named = req.headers.host ?? "";
+    const base = `http://${PLAIN_HOST.test(named) ? named : `${host}:${port}`}`;
     const send = (status, body, headers = {}) => {
-      res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers });
+      res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...headers });
       res.end(body === undefined ? undefined : JSON.stringify(body));
     };
     const origin = req.headers.origin;
     if (origin && !localOrigin(origin)) return send(403, error(null, -32000, "origin not allowed"));
-    const path = new URL(req.url ?? "/", "http://x").pathname;
+    // With no token, only a request addressed to this computer is answered. A web page that points its own name at
+    // 127.0.0.1 (DNS rebinding) sends that name here.
+    if (auth.mode === "open" && !allowOpen && !LOCAL.test(named)) return send(403, error(null, -32000, "host not allowed"));
+    const path = (req.url ?? "/").split("?")[0]; // not new URL(): it throws for an address such as //
 
     if (path === "/.well-known/oauth-protected-resource") {
       if (req.method !== "GET") return send(405, error(null, -32000, "use GET"), { Allow: "GET" });
@@ -192,8 +205,14 @@ export function serveHttp({ port = 7340, host = "127.0.0.1", tokens = tokensFrom
     let reply;
     try {
       const text = await readBody(req);
-      reply = handleAny(JSON.parse(text), { identity: caller.name, audit: auditFn });
+      const input = JSON.parse(text);
+      if (Array.isArray(input)) limiter.charge(caller.name, Math.min(input.length, MAX_BATCH) - 1);
+      reply = handleAny(input, { identity: caller.name, audit: auditFn });
     } catch (e) {
+      if (e instanceof BodyTooLarge) {
+        res.once("finish", () => req.destroy());
+        return send(413, error(null, -32600, e.message), { Connection: "close" });
+      }
       return send(400, error(null, -32700, e instanceof SyntaxError ? "parse error: the body is not JSON" : e.message));
     }
     if (reply === null) {
@@ -201,10 +220,22 @@ export function serveHttp({ port = 7340, host = "127.0.0.1", tokens = tokensFrom
       return res.end();
     }
     return send(200, reply);
+  }
+
+  // One bad request must never stop the server for everyone else.
+  const server = createServer((req, res) => {
+    answer(req, res).catch((e) => {
+      console.error(`p5loom MCP: a request failed: ${e.message}`);
+      if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(res.writableEnded ? undefined : JSON.stringify(error(null, -32603, "internal error")));
+    });
   });
+  // A caller that sends its request very slowly is cut off.
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 30_000;
 
   return new Promise((resolve, reject) => {
     server.once("error", reject);
-    server.listen(port, host, () => resolve({ server, url: `http://${host}:${server.address().port}`, auth }));
+    server.listen(port, host, () => resolve({ server, url: `http://${host.includes(":") && !host.startsWith("[") ? `[${host}]` : host}:${server.address().port}`, auth }));
   });
 }

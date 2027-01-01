@@ -1,0 +1,14 @@
+# Weekly pull requests for new versions of everything that is pinned: npm packages, GitHub actions and base images.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    groups: { development: { patterns: ["*"] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: docker
+    directory: /deploy
+    schedule: { interval: weekly }

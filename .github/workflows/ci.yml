@@ -12,10 +12,11 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: [20, 22]
+        node: [20, 22, 24]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -31,15 +32,16 @@ jobs:
     runs-on: ubuntu-latest
     needs: unit
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - name: Chrome
         id: chrome
-        uses: browser-actions/setup-chrome@v1
+        uses: browser-actions/setup-chrome@c785b87e244131f27c9f19c1a33e2ead956ab7ce # v1
         with:
           chrome-version: stable
       - name: build the site
@@ -60,9 +62,21 @@ jobs:
     runs-on: ubuntu-latest
     needs: unit
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
       - name: build the image
         run: docker build -f deploy/Dockerfile --build-arg GIT_SHA=${{ github.sha }} -t ghcr.io/downshiftai/p5loom-site:main .
+      # Asked of the image itself: in the cluster the updater soon replaces it with the published one.
+      - name: the image answers, and tells caches the right thing
+        run: |
+          docker run -d --name image --read-only --cap-drop ALL --tmpfs /tmp -p 127.0.0.1:8081:8080 ghcr.io/downshiftai/p5loom-site:main
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8081/healthz
+          keep() { got=$(curl -sI "http://127.0.0.1:8081$1" | tr -d '\r' | sed -n 's/^cache-control: //Ip'); echo "$1: $got"; [ "$got" = "$2" ]; }
+          keep /assets/missing.js no-store
+          keep /assets/site.js no-cache
+          keep /assets/posters/flocking.webp "public, max-age=86400"
+          keep / no-cache
+          docker rm -f image
       - name: start the cluster and deploy
         run: |
           k="docker exec -i p5loom-k3s kubectl"
@@ -76,8 +90,6 @@ jobs:
           $k -n p5loom rollout status deploy/updater --timeout=120s
           curl -fsS --retry 10 --retry-all-errors --retry-delay 2 http://127.0.0.1:7850/healthz
           curl -fsSI http://127.0.0.1:7850/ | grep -i content-security-policy
-          curl -sI http://127.0.0.1:7850/assets/missing.js | grep -i "cache-control: no-store"
-          curl -fsSI http://127.0.0.1:7850/assets/site.js | grep -i "cache-control: no-cache"
           values | diff before.txt -
           docker stats --no-stream p5loom-k3s
       - name: the updater can read and change the site, and nothing else
@@ -94,23 +106,32 @@ jobs:
           docker exec p5loom-k3s kubectl get pods -A || true
           docker exec p5loom-k3s kubectl -n p5loom get events || true
 
+  # Code, dependency, secret and image scans, and an attack on the running site. Their reports are on the run's page.
+  security:
+    needs: unit
+    uses: ./.github/workflows/security.yml
+    permissions:
+      contents: read
+      security-events: write
+
   # Only a push to main that passed every check above becomes an image. The cluster picks it up by itself (deploy/README.md).
   image:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    needs: [unit, browser, cluster]
+    needs: [unit, browser, cluster, security]
     permissions:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
           file: deploy/Dockerfile

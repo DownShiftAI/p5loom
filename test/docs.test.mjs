@@ -157,6 +157,13 @@ test("the nginx config sends the same Content-Security-Policy as the local serve
   assert.ok(conf.includes(`add_header Content-Security-Policy "${CSP}" always;`), "nginx.conf CSP drifted from site/security-headers.mjs");
 });
 
+test("nginx sends the sketch frames the same headers as the local server", async () => {
+  const { FRAME_HEADERS } = await import("../site/security-headers.mjs");
+  const conf = readFileSync(join(import.meta.dirname, "..", "deploy", "nginx.conf"), "utf8");
+  const block = conf.slice(conf.indexOf("location /sketches/"), conf.indexOf("location / {"));
+  for (const [name, value] of Object.entries(FRAME_HEADERS)) assert.ok(block.includes(`add_header ${name} "${value}" always;`), `the sketches block is missing ${name}: ${value}`);
+});
+
 test("the nginx config sends every other production header too", async () => {
   const { HEADERS } = await import("../site/security-headers.mjs");
   const conf = readFileSync(join(import.meta.dirname, "..", "deploy", "nginx.conf"), "utf8");

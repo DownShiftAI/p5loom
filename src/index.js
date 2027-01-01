@@ -176,7 +176,6 @@ export function mount(element, spec, { p5, values = {}, shareKey, onChange } = {
   const host = document.createElement("div");
   host.className = "p5loom-canvas";
   wrap.appendChild(host);
-  element.appendChild(wrap);
 
   function refresh() {
     state.plan = buildPlan(spec, state.values);
@@ -186,9 +185,9 @@ export function mount(element, spec, { p5, values = {}, shareKey, onChange } = {
     if (canvas) canvas.setAttribute("aria-label", state.description);
   }
   refresh();
+  element.appendChild(wrap); // only once the spec and its values have given a picture
 
-  let instance = null;
-  instance = new p5((p) => {
+  const instance = new p5((p) => {
     p.setup = () => {
       const canvas = p.createCanvas(state.plan.width, state.plan.height);
       canvas.elt.setAttribute("role", "img");

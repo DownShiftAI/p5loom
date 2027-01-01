@@ -2,10 +2,25 @@
 
 ## Unreleased
 
+Security (details in `docs/security-review-2027-01.md`):
+
+- Fixed: an HTTP request for the address `//` stopped the MCP server, with no token needed.
+- Fixed: a chart with an extremely small or large number never finished drawing. Table numbers now run from 1e-100 to 1e100 either side of zero.
+- Fixed: many charts on one table could turn a small spec into a huge picture. Every row read now counts toward the limit of 200,000 shapes.
+- Fixed: some broken specs made `validateSpec` throw instead of listing the problem.
+- Changed: a batch of MCP messages counts as that many requests. With no token, requests must be addressed to this computer by name.
+- Changed: the site and sketch frames load one exact p5.js file, checked by its hash.
+- Added: code, dependency, secret and OWASP ZAP scans before each release, and `SECURITY.md`.
+
+Other changes:
+
 - Fixed: chart elements that share a frame now share one x and one y scale. Bars line up with their labels, and two series can be compared.
 - Fixed: an axis that crosses zero always shows zero. Bars always start at zero.
 - Fixed: the MCP reference and element list now cover data tables and every chart element.
-- Changed: unknown fields are refused, with a suggestion. A picture draws at most 200,000 shapes.
+- Changed: unknown fields are refused, with a suggestion, in the canvas, controls and legends too.
+- Fixed: the web component sent `p5loom-change` twice, and kept an old error message above a new picture.
+- Fixed: the React and Vue components ignore a value with no control, and a slider stops at its last whole step.
+- Changed: a picture draws at most 200,000 shapes.
 - Changed: new light and dark themes and chart style. `accent` is now indigo.
 - Added: three examples to move: cooling drinks, a solar eclipse, and a square wave built from sine waves.
 - Changed: the website has a new look that matches the pictures, one menu on phones, grouped docs links, and a playground that can be used without writing JSON.

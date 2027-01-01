@@ -8,12 +8,12 @@ export const PARAM_PREFIX = "p5loom-";
 const KEY_RE = /^[a-z][a-z0-9-]{0,31}$/;
 
 // btoa and atob exist in browsers and in Node, so this module needs no Buffer.
-const b64url = (bytes) => {
+export const b64url = (bytes) => {
   let bin = "";
   for (const byte of bytes) bin += String.fromCharCode(byte);
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
-const fromB64url = (s) => {
+export const fromB64url = (s) => {
   const b64 = s.replace(/-/g, "+").replace(/_/g, "/");
   const padded = b64.padEnd(b64.length + ((4 - (b64.length % 4)) % 4), "=");
   return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));

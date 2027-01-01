@@ -7,7 +7,9 @@ export function tidy(value, indent = "") {
   const list = Array.isArray(value);
   const parts = list ? value.map((v) => ["", v]) : Object.entries(value).map(([k, v]) => [`${JSON.stringify(k)}: `, v]);
   if (!parts.length) return list ? "[]" : "{}";
-  if (indent) {
+  // The neat form is never shorter than the plain one. Without this test each level would be written twice, and its own
+  // levels twice again.
+  if (indent && JSON.stringify(value).length <= 96) {
     const flat = parts.map(([k, v]) => k + tidy(v, " ")).join(", ");
     const line = list ? `[${flat}]` : `{ ${flat} }`;
     if (line.length <= 96 && !line.includes("\n")) return line;

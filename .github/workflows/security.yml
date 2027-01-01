@@ -1,0 +1,175 @@
+name: security
+
+# Security scans. ci.yml runs them before every release, and they run each Monday too, because a library that is safe
+# today can have a known problem tomorrow. Findings go to the repository's Security tab; the full reports are attached to
+# the run, with a summary on its page. What each scan covers: SECURITY.md.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+env:
+  # A pull request from a fork may not write to the Security tab. Its scans still run and can still fail.
+  UPLOAD: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+  SEMGREP: docker.io/semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
+  TRIVY: docker.io/aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+  GITLEAKS: docker.io/zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+  ZAP: docker.io/zaproxy/zap-stable:2.17.1@sha256:fe2488fefce791fb4cb8588a19b0a3b055f50c66fb6fb729e0f91e3a2c9d88d8
+
+jobs:
+  codeql:
+    name: SAST, CodeQL
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-extended
+          config: |
+            paths-ignore: [site/assets/vendor]
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          category: codeql-${{ matrix.language }}
+          output: reports
+          upload: ${{ env.UPLOAD == 'true' && 'always' || 'never' }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: security-codeql-${{ matrix.language }}
+          path: reports
+
+  semgrep:
+    name: SAST, Semgrep with the OWASP Top 10 rules
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - name: scan
+        run: |
+          mkdir reports
+          docker run --rm -v "$PWD:/src" -w /src "$SEMGREP" semgrep scan --metrics=off --error --severity ERROR --severity WARNING \
+            --config p/owasp-top-ten --config p/javascript --config p/nodejs --config p/github-actions --config p/dockerfile --config p/secrets \
+            --exclude site/assets/vendor --sarif-output=reports/semgrep.sarif --text-output=reports/semgrep.txt
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: security-semgrep, path: reports }
+      - if: always() && env.UPLOAD == 'true'
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with: { sarif_file: reports/semgrep.sarif, category: semgrep }
+
+  dependencies:
+    name: SCA, packages, image and configuration
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: known problems in npm packages, development ones included
+        run: |
+          mkdir reports
+          npm audit --json > reports/npm-audit.json || true
+          npm sbom --package-lock-only --sbom-format cyclonedx > reports/sbom.cdx.json
+          npm audit --audit-level=high
+      - name: the site's image, the Dockerfile and the Kubernetes files
+        if: always()
+        run: |
+          docker build -q -f deploy/Dockerfile -t site:scan .
+          trivy() { docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/src" -v trivy:/root/.cache -w /src "$TRIVY" "$@"; }
+          trivy image --quiet --scanners vuln,secret --format sarif -o reports/trivy-image.sarif site:scan
+          trivy image --quiet --scanners vuln,secret --format table -o reports/trivy-image.txt site:scan
+          trivy image --quiet --format cyclonedx -o reports/sbom-image.cdx.json site:scan
+          trivy config --quiet --format sarif -o reports/trivy-config.sarif deploy
+          trivy config --quiet --format table -o reports/trivy-config.txt deploy
+          cat reports/trivy-image.txt reports/trivy-config.txt
+          # Only problems that have a fix stop a release: the others cannot be acted on yet, and are in the report.
+          trivy image --quiet --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 site:scan
+          trivy config --quiet --severity HIGH,CRITICAL --exit-code 1 deploy
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: security-dependencies, path: reports }
+      - if: always() && env.UPLOAD == 'true'
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with: { sarif_file: reports/trivy-image.sarif, category: trivy-image }
+      - if: always() && env.UPLOAD == 'true'
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with: { sarif_file: reports/trivy-config.sarif, category: trivy-config }
+
+  secrets:
+    name: Secrets, in every commit ever made
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: scan
+        run: |
+          mkdir -m 777 reports
+          docker run --rm -v "$PWD:/repo" "$GITLEAKS" git /repo --redact --no-banner --report-format json --report-path /repo/reports/gitleaks.json
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: security-secrets, path: reports }
+
+  attack:
+    name: DAST, OWASP ZAP against the running site and server
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: start the site and the MCP server on this throwaway machine
+        run: |
+          mkdir -m 777 reports
+          docker build -q -f deploy/Dockerfile -t site:scan .
+          docker run -d --name site --read-only --cap-drop ALL --tmpfs /tmp -p 127.0.0.1:8080:8080 site:scan
+          node bin/p5loom-mcp.mjs --http 7340 --rate 100000 --burst 100000 2> reports/mcp-server.log &
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8080/healthz
+      - name: crawl the site, then attack it
+        run: |
+          docker run --rm --network host -v "$PWD/reports:/zap/wrk" -v "$PWD/.github/zap-rules.tsv:/zap/wrk/rules.tsv:ro" "$ZAP" \
+            zap-full-scan.py -t http://127.0.0.1:8080 -c rules.tsv -m 2 -T 20 -I -r zap-site.html -w zap-site.md -J zap-site.json
+      - name: attack the MCP server
+        if: always()
+        run: |
+          docker run --rm --network host -v "$PWD/reports:/zap/wrk" -v "$PWD/.github/mcp-openapi.json:/zap/wrk/api.json:ro" -v "$PWD/.github/zap-rules.tsv:/zap/wrk/rules.tsv:ro" "$ZAP" \
+            zap-api-scan.py -t api.json -f openapi -c rules.tsv -T 10 -I -r zap-mcp.html -w zap-mcp.md -J zap-mcp.json
+          curl -fsS -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"ping"}' http://127.0.0.1:7340/mcp
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: security-zap, path: reports }
+
+  report:
+    name: Security report
+    if: always()
+    needs: [codeql, semgrep, dependencies, secrets, attack]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { path: reports, pattern: security-* }
+      - name: one page for the whole run
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: node scripts/security-report.mjs reports > security-report.md && cat security-report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: security-report, path: security-report.md }

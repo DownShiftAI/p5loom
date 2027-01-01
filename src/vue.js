@@ -8,6 +8,7 @@
 // The picture is drawn when the component is mounted. A new spec remounts it; new values are applied with set().
 
 import { mount } from "./index.js";
+import { applyValues } from "./apply-values.js";
 
 export function p5LoomVueComponent({ h, defineComponent }) {
   if (typeof h !== "function" || typeof defineComponent !== "function") {
@@ -40,11 +41,7 @@ export function p5LoomVueComponent({ h, defineComponent }) {
       values: {
         deep: true,
         handler(next) {
-          if (!this.handle || !next) return;
-          const now = this.handle.values();
-          for (const [key, value] of Object.entries(next)) {
-            if (now[key] !== value) this.handle.set(key, value);
-          }
+          applyValues(this.handle, next);
         },
       },
     },

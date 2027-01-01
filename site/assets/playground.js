@@ -4,6 +4,7 @@
 
 import { validateSpec, buildPlan, describePlan, mount } from "/lib/index.js";
 import { buildForm } from "/assets/playground-form.js";
+import { b64url, fromB64url } from "/lib/share.js";
 import { explainJsonError, fixFor, locate, tidy } from "/assets/playground-text.js";
 
 const $ = (id) => document.getElementById(id);
@@ -58,11 +59,14 @@ function showInText([from, to]) {
   editor.scrollTop = Math.max(0, (line - 6) * parseFloat(getComputedStyle(editor).lineHeight));
 }
 
-function listProblems(items) {
+const MOST_LISTED = 20;
+
+// items: the problems to show. total: how many there are, when that is more.
+function listProblems(items, total = items.length) {
   $("pg-trouble").hidden = items.length === 0;
   $("pg-undo").hidden = lastGood === null;
   $("pg-problems").replaceChildren(
-    ...items.slice(0, 20).map(({ text, fix, range }) => {
+    ...items.map(({ text, fix, range }) => {
       const li = document.createElement("li");
       li.append(text);
       const how = document.createElement("span");
@@ -80,15 +84,15 @@ function listProblems(items) {
       return li;
     }),
   );
-  if (items.length > 20) {
+  if (total > items.length) {
     const li = document.createElement("li");
-    li.textContent = `And ${items.length - 20} more.`;
+    li.textContent = `And ${total - items.length} more.`;
     $("pg-problems").append(li);
   }
 }
 
-function fail(problems, summary) {
-  listProblems(problems);
+function fail(problems, summary, total) {
+  listProblems(problems, total);
   setStatus(summary, "bad");
   clearStage("The picture comes back when the problem is fixed.");
   $("pg-desc").textContent = "";
@@ -125,8 +129,10 @@ function render(from = "text") {
   if (found.length) {
     if (from !== "form") buildForm(form, null);
     return fail(
-      found.map((problem) => ({ text: problem, fix: fixFor(problem), range: locate(text, problem.split(": ")[0]) })),
+      // Only the ones that are listed: finding the place of thousands in a long text would freeze the page.
+      found.slice(0, MOST_LISTED).map((problem) => ({ text: problem, fix: fixFor(problem), range: locate(text, problem.split(": ")[0]) })),
       `${found.length} ${found.length === 1 ? "problem" : "problems"} to fix.`,
+      found.length,
     );
   }
   listProblems([]);
@@ -217,16 +223,11 @@ for (const t of TABS) {
 // ---- share links ----
 
 function encodeShare(text) {
-  const bytes = new TextEncoder().encode(text);
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return b64url(new TextEncoder().encode(text));
 }
 
 function decodeShare(token) {
-  const b64 = token.replace(/-/g, "+").replace(/_/g, "/");
-  const bin = atob(b64.padEnd(b64.length + ((4 - (b64.length % 4)) % 4), "="));
-  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  return new TextDecoder().decode(fromB64url(token));
 }
 
 // ---- examples ----

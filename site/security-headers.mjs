@@ -1,11 +1,12 @@
 // The response headers the site is served with. One place: the local server (scripts/serve-docs.mjs), the browser
-// test, and deploy/nginx.conf all use this. A test fails if nginx.conf drifts from it.
+// test, and deploy/nginx.conf all use this. Scripts may come from this site and from one exact file on cdnjs: allowing the
+// whole of cdnjs would allow every library on it. A test fails if nginx.conf drifts from it.
 
-export const P5_ORIGIN = "https://cdnjs.cloudflare.com";
+import { P5_SRC } from "../src/sketch.js";
 
 export const CSP = [
   "default-src 'none'",
-  `script-src 'self' ${P5_ORIGIN}`,
+  `script-src 'self' ${P5_SRC}`,
   "style-src 'self'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
@@ -25,4 +26,13 @@ export const HEADERS = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "accelerometer=(self), gyroscope=(self), camera=(), microphone=(), geolocation=(), payment=(), usb=()",
   "Strict-Transport-Security": "max-age=31536000",
+};
+
+// Sketch frames are embedded by this site, and reach no network.
+export const FRAME_CSP = CSP.replace("font-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'", "connect-src 'none'; frame-ancestors 'self'");
+export const FRAME_HEADERS = {
+  ...HEADERS,
+  "Content-Security-Policy": FRAME_CSP,
+  "X-Frame-Options": "SAMEORIGIN",
+  "Permissions-Policy": HEADERS["Permissions-Policy"].replaceAll("(self)", "*"),
 };

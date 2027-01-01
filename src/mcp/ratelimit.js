@@ -27,6 +27,12 @@ export function createRateLimiter({ perMinute = 120, burst = 30, now = () => Dat
       }
       return { allowed: false, retryAfter: Math.ceil((1 - b.tokens) / rate / 1000) };
     },
+    // Counts more work against a caller who was let in: the other messages of a batch. The caller may go into debt, and then
+    // waits until it is paid back.
+    charge(caller, amount) {
+      const b = buckets.get(caller);
+      if (b && amount > 0) b.tokens -= amount;
+    },
     size: () => buckets.size,
   };
 }

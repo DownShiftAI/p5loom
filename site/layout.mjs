@@ -3,7 +3,7 @@
 
 import { DARK, LIGHT } from "./brand.mjs";
 
-export const P5_URL = "https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.3/p5.min.js";
+import { P5_INTEGRITY, P5_SRC } from "../src/sketch.js";
 export const SITE = "https://p5loom.dawnshift.co";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -88,7 +88,7 @@ ${html}
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <script src="/assets/theme-choice.js"></script>
-${/data-motion|<pre/.test(main) ? `  <script type="module" src="/assets/motion.js"></script>\n` : ""}${demos ? `  <script defer src="${P5_URL}"></script>\n` : ""}  <script type="module" src="/assets/site.js"></script>
+${/data-motion|<pre/.test(main) ? `  <script type="module" src="/assets/motion.js"></script>\n` : ""}${demos ? `  <script defer src="${P5_SRC}" integrity="${P5_INTEGRITY}" crossorigin="anonymous"></script>\n` : ""}  <script type="module" src="/assets/site.js"></script>
 ${extra}</head>
 <body>
   <a class="skip" href="#main">Skip to content</a>

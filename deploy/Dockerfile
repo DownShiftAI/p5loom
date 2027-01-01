@@ -2,7 +2,7 @@
 # Build from the repository root:  docker build -f deploy/Dockerfile -t p5loom-site:<tag> .
 
 # The output is plain files, so it is built once on the builder's own platform and copied into each image.
-FROM --platform=$BUILDPLATFORM docker.io/library/node:20-alpine AS build
+FROM --platform=$BUILDPLATFORM docker.io/library/node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
 WORKDIR /app
 COPY package.json ./
 COPY src ./src
@@ -16,7 +16,7 @@ RUN node scripts/build-docs.mjs --check && node scripts/build-docs.mjs --out /ap
 ARG GIT_SHA=unknown
 RUN echo "$GIT_SHA" > /app/dist/version.txt
 
-FROM docker.io/nginxinc/nginx-unprivileged:1.27-alpine AS serve
+FROM docker.io/nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03 AS serve
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 USER 101

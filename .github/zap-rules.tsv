@@ -1,0 +1,12 @@
+# rule	action	reason. Every other rule keeps its own level. FAIL stops a release.
+40012	FAIL	(Cross site scripting, reflected)
+40014	FAIL	(Cross site scripting, stored)
+40026	FAIL	(Cross site scripting, in the page)
+6	FAIL	(Path traversal)
+7	FAIL	(Remote file inclusion)
+90019	FAIL	(Server side code injection)
+90020	FAIL	(Remote command injection)
+40018	FAIL	(SQL injection)
+10038	FAIL	(No content security policy)
+10020	FAIL	(No protection against framing)
+10021	FAIL	(No X-Content-Type-Options)

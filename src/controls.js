@@ -11,6 +11,7 @@
 
 import { TOKENS } from "./theme.js";
 import { MAX_POINTS } from "./policy.js";
+import { checkFields, isNum, show } from "./check.js";
 
 export const CONTROL_TYPES = ["slider", "toggle", "select"];
 export const THEME_NAMES = ["light", "dark"];
@@ -18,7 +19,11 @@ export const MAX_CONTROLS = 12;
 export const MAX_SEED = 0xffffffff;
 
 const ID_RE = /^[a-z][a-z0-9-]{0,31}$/;
-const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+const CONTROL_FIELDS = {
+  slider: ["id", "type", "label", "min", "max", "step", "value"],
+  toggle: ["id", "type", "label", "value"],
+  select: ["id", "type", "label", "options", "value"],
+};
 
 // Which fields of which element types may follow a control, and the range each must stay inside.
 const NUM = (lo, hi, int = false) => ({ kind: "number", lo, hi, int });
@@ -38,7 +43,7 @@ export function isBinding(v) {
 
 // Checks spec.controls. Returns a map of id -> control for the controls that are well formed. Problems are pushed.
 export function validateControls(spec, problems) {
-  const byId = {};
+  const byId = Object.create(null); // no inherited names, so an id such as "constructor" is only itself
   if (spec.controls === undefined) return byId;
   if (!Array.isArray(spec.controls)) {
     problems.push("controls: must be an array");
@@ -61,9 +66,10 @@ export function validateControls(spec, problems) {
     }
     if (typeof c.label !== "string" || c.label.length < 1 || c.label.length > 80) problems.push(`${p}.label: 1 to 80 characters`);
     if (!CONTROL_TYPES.includes(c.type)) {
-      problems.push(`${p}.type: "${c.type}" is not one of ${CONTROL_TYPES.join(", ")}`);
+      problems.push(`${p}.type: "${show(c.type)}" is not one of ${CONTROL_TYPES.join(", ")}`);
       return;
     }
+    checkFields(problems, c, CONTROL_FIELDS[c.type], `${p}.`);
     if (c.type === "slider") {
       if (!isNum(c.min) || !isNum(c.max) || c.min >= c.max) problems.push(`${p}: a slider needs numeric min and max with min below max`);
       else if (!isNum(c.step) || c.step <= 0 || c.step > c.max - c.min) problems.push(`${p}.step: a positive number no larger than the range`);
@@ -84,9 +90,12 @@ export function validateControls(spec, problems) {
 export function checkBinding(problems, binding, path, want, byId) {
   const c = byId[binding.control];
   if (!c) {
-    problems.push(`${path}: control "${binding.control}" is not defined in controls`);
+    problems.push(`${path}: control "${show(binding.control)}" is not defined in controls`);
     return;
   }
+  // A control that is itself broken has been reported; comparing its parts would only add noise, or fail.
+  if (c.type === "slider" && !(isNum(c.min) && isNum(c.max))) return;
+  if (c.type === "select" && !Array.isArray(c.options)) return;
   if (want.kind === "number") {
     if (c.type !== "slider") {
       problems.push(`${path}: control "${c.id}" is a ${c.type}; a number field needs a slider`);
@@ -111,9 +120,11 @@ export function valueOf(c, values = {}) {
   const raw = Object.prototype.hasOwnProperty.call(values, c.id) ? values[c.id] : c.value;
   if (c.type === "slider") {
     const v = isNum(raw) ? raw : c.value;
-    const snapped = c.min + Math.round((v - c.min) / c.step) * c.step;
-    const clamped = Math.min(c.max, Math.max(c.min, snapped));
-    return Number(clamped.toFixed(10));
+    // Whole steps only, up to the last one that fits, the same as a range input in a browser. The small allowance is for
+    // ranges such as 0 to 0.3 by 0.1, which are a rounding error short of a whole number of steps.
+    const last = Math.floor((c.max - c.min) / c.step + 1e-9);
+    const steps = Math.min(last, Math.max(0, Math.round((v - c.min) / c.step)));
+    return Math.min(c.max, Math.max(c.min, Number((c.min + steps * c.step).toPrecision(12))));
   }
   if (c.type === "toggle") return typeof raw === "boolean" ? raw : c.value;
   return c.options.includes(raw) ? raw : c.value;
@@ -131,7 +142,7 @@ export function controlDefaults(spec) {
 // Turns a spec and control values into the spec that is actually drawn: bindings replaced by their values, hidden
 // elements removed, and the controls list dropped. Assumes the spec has been validated.
 export function resolveSpec(spec, values = {}) {
-  const byId = {};
+  const byId = Object.create(null);
   for (const c of Array.isArray(spec.controls) ? spec.controls : []) if (c && typeof c.id === "string") byId[c.id] = c;
   const pick = (v) => (isBinding(v) ? valueOf(byId[v.control], values) : v);
 

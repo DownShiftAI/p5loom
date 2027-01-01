@@ -443,6 +443,31 @@ try {
     await page.close();
   }
 
+  // 8f. The web component tells the page about a change once, and clears an earlier error when it draws again.
+  {
+    const { page } = await open("/docs/integrations.html");
+    await page.waitForSelector("p5-loom canvas", { timeout: 15000 });
+    const seen = await page.evaluate(async () => {
+      const el = document.querySelector("p5-loom");
+      const settle = () => new Promise((r) => setTimeout(r, 600));
+      const good = "/examples/eclipse.json"; // it has sliders
+      el.setAttribute("src", good);
+      await settle();
+      let events = 0;
+      document.addEventListener("p5loom-change", () => (events += 1));
+      const [id, value] = Object.entries(el.values())[0];
+      el.set(id, value);
+      el.setAttribute("src", "/examples/not-there.json");
+      await settle();
+      const failed = el.textContent.includes("could not be loaded");
+      el.setAttribute("src", good);
+      await settle();
+      return `${events} event, error shown ${failed}, error left ${el.textContent.includes("could not be loaded")}`;
+    });
+    check(seen === "1 event, error shown true, error left false", `the web component sends one event and clears old errors (${seen})`);
+    await page.close();
+  }
+
   // 8e. The copy button copies the sample.
   {
     const { page } = await open("/docs/mcp.html");

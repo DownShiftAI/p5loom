@@ -49,13 +49,13 @@ if (args.includes("--new-token")) {
 if (args.includes("--http")) {
   const port = Number(value("--http", "7340"));
   const host = value("--host", "127.0.0.1");
-  const tokens = tokensFromEnv();
   const rate = { perMinute: Number(value("--rate", "120")), burst: Number(value("--burst", "30")) };
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     console.error("p5loom MCP: the port must be a number from 0 to 65535");
     process.exit(2);
   }
-  serveHttp({ port, host, tokens, rate }).then(
+  // Started inside a promise, so a refused setting is one clear line and not a stack trace.
+  Promise.resolve().then(() => serveHttp({ port, host, tokens: tokensFromEnv(), rate })).then(
     ({ url, auth }) => {
       const mode = auth.mode === "token" ? `token auth, ${auth.names().length} caller(s)` : "open, loopback only";
       console.error(`p5loom MCP listening at ${url}/mcp (${mode})`);

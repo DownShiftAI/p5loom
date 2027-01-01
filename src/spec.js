@@ -5,7 +5,8 @@
 import { TOKENS } from "./theme.js";
 import { assertNoCode, assertSize, MAX_ELEMENTS, MAX_POINTS, MAX_DRAW_OPS } from "./policy.js";
 import { BINDABLE, THEME_NAMES, MAX_SEED, isBinding, checkBinding, validateControls } from "./controls.js";
-import { CHART_TYPES, validateData, checkChart, chartFrames } from "./chart.js";
+import { CHART_TYPES, TABLE_ELEMENT_TYPES, validateData, checkChart, chartFrames, rowsOf } from "./chart.js";
+import { checkFields, isNum, show } from "./check.js";
 
 export const SPEC_VERSION = 1;
 export const ELEMENT_TYPES = ["circle", "rect", "line", "scatter", "random-dots"];
@@ -28,40 +29,30 @@ export const ELEMENT_FIELDS = {
 };
 const SPEC_FIELDS = ["version", "seed", "theme", "canvas", "controls", "data", "elements"];
 
-// True when b is a with one letter added, removed or changed, or two neighbours swapped.
-function nearly(a, b) {
-  let i = 0;
-  while (i < a.length && a[i] === b[i]) i += 1;
-  const [x, y] = [a.slice(i), b.slice(i)];
-  return x.slice(1) === y || x === y.slice(1) || x.slice(1) === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
-}
+// The most marks one axes element adds besides its data: grid lines and labels.
+const AXES_MARKS = 40;
 
-function checkFields(problems, obj, allowed, prefix) {
-  for (const key of Object.keys(obj)) {
-    if (allowed.includes(key)) continue;
-    const guess = allowed.find((f) => nearly(key, f));
-    problems.push(`${prefix}${key}: unknown field; ${guess ? `did you mean "${guess}"?` : `use ${allowed.join(", ")}`}`);
-  }
-}
-
-// How many shapes the elements can draw. A field that follows a slider counts at the slider's maximum.
+// How much the elements can draw. A field that follows a slider counts at the slider's maximum. Everything that reads a
+// table counts its rows, so many elements on one table cannot turn a small spec into a huge picture.
 function drawOps(elements, byId, tables) {
+  const size = (list) => (Array.isArray(list) ? list.length : 0);
   let total = 0;
   for (const el of elements) {
-    if (el?.type === "random-dots") total += (isBinding(el.count) ? byId[el.count.control]?.max : el.count) || 0;
-    else if (el?.type === "scatter") total += el.data?.length ?? 0;
-    else if (el?.type === "bars" || el?.type === "points") total += (Object.hasOwn(tables, el.table) && tables[el.table].length) || 0;
+    if (el?.type === "random-dots") {
+      const most = isBinding(el.count) ? byId[el.count.control]?.max : el.count;
+      total += isNum(most) ? most : 0;
+    } else if (el?.type === "scatter") total += size(el.data);
+    else if (el?.type === "legend") total += 2 * size(el.items);
+    else if (TABLE_ELEMENT_TYPES.includes(el?.type)) total += size(rowsOf(el, tables)) + (el.type === "axes" ? AXES_MARKS : 0);
     else total += 1;
   }
   return total;
 }
 
-const isNum = (v) => typeof v === "number" && Number.isFinite(v);
-
 function checkColour(problems, value, path, byId) {
   if (value === undefined) return;
   if (isBinding(value)) return checkBinding(problems, value, path, { kind: "token" }, byId);
-  if (!TOKENS.includes(value)) problems.push(`${path}: "${value}" is not a theme token (${TOKENS.join(", ")})`);
+  if (!TOKENS.includes(value)) problems.push(`${path}: "${show(value)}" is not a theme token (${TOKENS.join(", ")})`);
 }
 
 // A number field: either a literal inside the rule's range, or a binding to a slider whose range fits.
@@ -71,19 +62,31 @@ function checkNumber(problems, value, path, rule, byId, message) {
   if (!ok) problems.push(message ?? `${path}: ${rule.int ? "needs an integer" : "must be"} from ${rule.lo} to ${rule.hi}`);
 }
 
+const isUnit = (v) => isNum(v) && v >= 0 && v <= 1;
+
+function checkPoints(problems, points, path, least) {
+  if (!Array.isArray(points) || points.length < least || points.length > MAX_POINTS) {
+    problems.push(`${path}: needs ${least} to ${MAX_POINTS} points`);
+    return;
+  }
+  points.forEach((p, i) => {
+    if (!Array.isArray(p) || p.length !== 2 || !p.every(isUnit)) problems.push(`${path}[${i}]: must be [x, y] from 0 to 1`);
+  });
+}
+
 function checkElement(problems, el, path, byId, tables, frames) {
   if (!el || typeof el !== "object" || Array.isArray(el)) {
     problems.push(`${path}: must be an object`);
     return;
   }
   if (!ALL_TYPES.includes(el.type)) {
-    problems.push(`${path}.type: "${el.type}" is not one of ${ALL_TYPES.join(", ")}`);
+    problems.push(`${path}.type: "${show(el.type)}" is not one of ${ALL_TYPES.join(", ")}`);
     return;
   }
   checkFields(problems, el, ELEMENT_FIELDS[el.type], `${path}.`);
   if (el.when !== undefined) {
     if (typeof el.when !== "string" || !byId[el.when]) problems.push(`${path}.when: must name a toggle control`);
-    else if (byId[el.when].type !== "toggle") problems.push(`${path}.when: control "${el.when}" is not a toggle`);
+    else if (byId[el.when].type !== "toggle") problems.push(`${path}.when: control "${show(el.when)}" is not a toggle`);
   }
   if (CHART_TYPES.includes(el.type)) {
     checkChart(problems, el, path, tables, frames, {
@@ -106,26 +109,10 @@ function checkElement(problems, el, path, byId, tables, frames) {
       for (const k of ["x", "y", "w", "h"]) checkNumber(problems, el[k], `${path}.${k}`, rules[k], byId);
       break;
     case "line":
-      if (!Array.isArray(el.points) || el.points.length < 2 || el.points.length > MAX_POINTS) {
-        problems.push(`${path}.points: needs 2 to ${MAX_POINTS} points`);
-      } else {
-        el.points.forEach((p, i) => {
-          if (!Array.isArray(p) || p.length !== 2 || !isNum(p[0]) || !isNum(p[1]) || p[0] < 0 || p[0] > 1 || p[1] < 0 || p[1] > 1) {
-            problems.push(`${path}.points[${i}]: must be [x, y] from 0 to 1`);
-          }
-        });
-      }
+      checkPoints(problems, el.points, `${path}.points`, 2);
       break;
     case "scatter":
-      if (!Array.isArray(el.data) || el.data.length === 0 || el.data.length > MAX_POINTS) {
-        problems.push(`${path}.data: needs 1 to ${MAX_POINTS} points`);
-      } else {
-        el.data.forEach((p, i) => {
-          if (!Array.isArray(p) || p.length !== 2 || !isNum(p[0]) || !isNum(p[1]) || p[0] < 0 || p[0] > 1 || p[1] < 0 || p[1] > 1) {
-            problems.push(`${path}.data[${i}]: must be [x, y] from 0 to 1`);
-          }
-        });
-      }
+      checkPoints(problems, el.data, `${path}.data`, 1);
       if (el.r !== undefined) checkNumber(problems, el.r, `${path}.r`, rules.r, byId, `${path}.r: must be from 0 to 100 pixels`);
       break;
     case "random-dots":
@@ -162,11 +149,13 @@ export function validateSpec(spec) {
     problems.push(`theme: must be one of ${THEME_NAMES.join(", ")}`);
   }
   const c = spec.canvas;
-  if (!c || typeof c !== "object") {
+  if (!c || typeof c !== "object" || Array.isArray(c)) {
     problems.push("canvas: required");
   } else {
-    if (!Number.isInteger(c.width) || c.width < 16 || c.width > 4096) problems.push("canvas.width: integer from 16 to 4096");
-    if (!Number.isInteger(c.height) || c.height < 16 || c.height > 4096) problems.push("canvas.height: integer from 16 to 4096");
+    checkFields(problems, c, ["width", "height"], "canvas.");
+    for (const side of ["width", "height"]) {
+      if (!Number.isInteger(c[side]) || c[side] < 16 || c[side] > 4096) problems.push(`canvas.${side}: integer from 16 to 4096`);
+    }
   }
   if (!Array.isArray(spec.elements)) {
     problems.push("elements: must be an array");

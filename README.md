@@ -163,6 +163,10 @@ Each wrapper takes its framework as an argument, so the core library has no depe
 - Controls are native, labelled inputs. Changes are announced once a slider settles.
 - Pictures are drawn once; nothing animates.
 
+## Security
+
+Every release is scanned (SAST, SCA, secrets and an OWASP ZAP attack) and tested with this project's own attacks. What is promised, what is checked and how to report a problem: [SECURITY.md](SECURITY.md).
+
 ## Credits
 
 Many sketches in the gallery follow challenges by Daniel Shiffman on [The Coding Train](https://thecodingtrain.com/challenges). The code was written for this site, and each page links to the original. The site's moving diagrams use [anime.js](https://animejs.com) (MIT, in `site/assets/vendor/`). Neither is part of the npm package.
@@ -189,11 +193,11 @@ Requires Node.js 20 or later. Browser tests need Google Chrome (set `CHROME_PATH
 
 ```sh
 npm install
-npm test                 # unit tests (207)
+npm test                 # unit and security tests (224)
 npm run docs             # build the site into dist/
 npm run test:docs        # site build, links, policy and example checks
 npm run serve            # serve dist/ on http://127.0.0.1:4173 with the production policy
-npm run e2e:docs         # browser tests (263 checks)
+npm run e2e:docs         # browser tests (264 checks)
 npm run sketches         # run every gallery sketch and check that it draws
 npm run posters          # redraw the gallery pictures (after npm run docs)
 npm run visual           # screenshot each example and compare with test/visual/baseline

@@ -16,6 +16,8 @@ import { THEMES } from "./theme.js";
 
 export const SKETCH_MAX_BYTES = 32 * 1024;
 export const P5_SRC = "https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.3/p5.min.js";
+// The hash of that exact file, as published by cdnjs. The browser refuses the file if a byte of it changes.
+export const P5_INTEGRITY = "sha512-I0Pwwz3PPNQkWes+rcSoQqikKFfRmTfGQrcNzZbm8ALaUyJuFdyRinl805shE8xT6iEWsWgvRxdXb3yhQNXKoA==";
 const SIZE_MIN = 16;
 const SIZE_MAX = 4096;
 const NAME_RE = /^[a-z][a-z0-9-]{0,39}$/;
@@ -31,8 +33,11 @@ export function assertSketch(code) {
 
 // The frame page for one sketch file. Pure: the caller writes it to disk or serves it.
 export function sketchFrameDocument({ title = "p5.js sketch", scriptUrl = "sketch.js", theme = "dark", p5Src = P5_SRC } = {}) {
-  if (!THEMES[theme]) throw new RangeError("theme: light or dark");
+  if (!Object.hasOwn(THEMES, theme)) throw new RangeError("theme: light or dark");
   if (typeof scriptUrl !== "string" || /[<>"'\s]/.test(scriptUrl) || scriptUrl.includes("..")) throw new RangeError("scriptUrl: a plain relative path");
+  // It goes into the page and into its policy, so it must not be able to end either.
+  if (typeof p5Src !== "string" || !/^(https:\/\/|\/)[\w./:@%-]+$/.test(p5Src)) throw new RangeError("p5Src: an https address or a path that starts with /");
+  const integrity = p5Src === P5_SRC ? ` integrity="${P5_INTEGRITY}" crossorigin="anonymous"` : "";
   // The frame's own stylesheet is allowed. frame-ancestors is not honoured in a meta element, so it stays in the header.
   const csp = sandboxCsp(`${p5Src} 'self'`).replace("style-src 'unsafe-inline'", "style-src 'self'").replace("; frame-ancestors 'none'", "");
   return `<!doctype html>
@@ -41,13 +46,13 @@ export function sketchFrameDocument({ title = "p5.js sketch", scriptUrl = "sketc
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
-<title>${title.replace(/[<>&]/g, "")}</title>
+<title>${String(title).replace(/[<>&]/g, "")}</title>
 <link rel="stylesheet" href="/sketches/frame.css">
 <meta name="description" content="A p5.js sketch, run in a sandboxed frame.">
 <meta name="robots" content="noindex">
 </head>
 <body data-theme="${theme}">
-<script src="${p5Src}"></script>
+<script src="${p5Src}"${integrity}></script>
 <script src="${scriptUrl}"></script>
 </body>
 </html>

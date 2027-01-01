@@ -4,7 +4,9 @@
 import { describePlan } from "./describe.js";
 import { FONT, HALO } from "./chart.js";
 
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// Characters that XML does not allow, even escaped. One of them in a label would make the whole file unreadable.
+const NOT_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
+const esc = (s) => String(s).replace(NOT_XML, "\ufffd").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 // Two decimals is finer than a pixel at any size the library allows.
 const n = (v) => String(Number(v.toFixed(2)));
 

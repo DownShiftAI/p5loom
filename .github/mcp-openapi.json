@@ -1,0 +1,29 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "p5loom MCP over HTTP, for the security scan", "version": "1" },
+  "servers": [{ "url": "http://127.0.0.1:7340" }],
+  "paths": {
+    "/mcp": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "jsonrpc": { "type": "string" },
+                  "id": { "type": "integer" },
+                  "method": { "type": "string" },
+                  "params": { "type": "object", "properties": { "name": { "type": "string" }, "uri": { "type": "string" }, "arguments": { "type": "object", "properties": { "id": { "type": "string" } } } } }
+                }
+              },
+              "example": { "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": "p5loom_get_example", "uri": "p5loom://reference", "arguments": { "id": "hello-circle" } } }
+            }
+          }
+        },
+        "responses": { "200": { "description": "A JSON-RPC reply" } }
+      }
+    },
+    "/.well-known/oauth-protected-resource": { "get": { "responses": { "200": { "description": "How to sign in" } } } }
+  }
+}

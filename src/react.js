@@ -9,6 +9,7 @@
 // control values are applied with set(), so the picture is not rebuilt for a slider drag.
 
 import { mount } from "./index.js";
+import { applyValues } from "./apply-values.js";
 
 export function p5LoomComponent(React) {
   if (!React || typeof React.createElement !== "function") throw new TypeError("p5LoomComponent needs React: p5LoomComponent(React)");
@@ -39,12 +40,7 @@ export function p5LoomComponent(React) {
     }, [spec, shareKey, p5]);
 
     useEffect(() => {
-      const current = handle.current;
-      if (!current || !values) return;
-      const now = current.values();
-      for (const [key, value] of Object.entries(values)) {
-        if (now[key] !== value) current.set(key, value);
-      }
+      applyValues(handle.current, values);
     }, [values]);
 
     return h("div", { ref: host, className, id });

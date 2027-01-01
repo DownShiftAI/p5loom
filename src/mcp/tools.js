@@ -2,9 +2,6 @@
 // that the browser and the docs use. Nothing here touches the network or runs a browser. A spec is data, so a client
 // can send one and get back a picture, a description or a list of problems.
 
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { validateSpec, ELEMENT_TYPES, ELEMENT_FIELDS, SPEC_VERSION } from "../spec.js";
 import { buildPlan } from "../plan.js";
 import { describePlan } from "../describe.js";
@@ -13,10 +10,11 @@ import { resolveSpec, controlDefaults, CONTROL_TYPES, MAX_CONTROLS } from "../co
 import { CHART_TYPES, SCALE_KINDS, MAX_TABLES, MAX_ROWS, MAX_FIELDS, MAX_LEGEND_ITEMS } from "../chart.js";
 import { MAX_SPEC_BYTES, MAX_ELEMENTS, MAX_POINTS, MAX_DRAW_OPS } from "../policy.js";
 import { TOKENS, THEMES } from "../theme.js";
+import { CATALOG, exampleText } from "./examples.js";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const EXAMPLES_DIR = join(here, "..", "..", "examples");
-const CATALOG = JSON.parse(readFileSync(join(EXAMPLES_DIR, "catalog.json"), "utf8"));
+// A reply lists this many problems and counts the rest, so a bad spec cannot make a reply many times its own size.
+const MAX_PROBLEMS = 50;
+const firstOf = (problems) => (problems.length > MAX_PROBLEMS ? [...problems.slice(0, MAX_PROBLEMS), `and ${problems.length - MAX_PROBLEMS} more`] : problems);
 
 // Raised for anything the caller can fix. The server reports it as a tool error, so the model can read and retry.
 export class ToolError extends Error {
@@ -106,7 +104,7 @@ function valuesFrom(args) {
 function validSpec(args) {
   const spec = requireSpec(args);
   const problems = validateSpec(spec);
-  if (problems.length) throw new ToolError(`invalid spec (${problems.length} ${problems.length === 1 ? "problem" : "problems"})`, problems);
+  if (problems.length) throw new ToolError(`invalid spec (${problems.length} ${problems.length === 1 ? "problem" : "problems"})`, firstOf(problems));
   return spec;
 }
 
@@ -151,7 +149,7 @@ export const TOOLS = [
     run: (args) => {
       const spec = requireSpec(args);
       const problems = validateSpec(spec);
-      return { data: { valid: problems.length === 0, problems } };
+      return { data: { valid: problems.length === 0, problems: firstOf(problems) } };
     },
   },
   {
@@ -208,10 +206,9 @@ export const TOOLS = [
     run: (args) => {
       const id = String(args?.id ?? "");
       if (!/^[a-z0-9-]{1,64}$/.test(id)) throw new ToolError("id: lowercase letters, digits and hyphens");
-      if (!CATALOG.some((e) => e.id === id)) {
-        throw new ToolError(`no example "${id}"; use one of ${CATALOG.map((e) => e.id).join(", ")}`);
-      }
-      return { data: JSON.parse(readFileSync(join(EXAMPLES_DIR, `${id}.json`), "utf8")) };
+      const text = exampleText(id);
+      if (!text) throw new ToolError(`no example "${id}"; use one of ${CATALOG.map((e) => e.id).join(", ")}`);
+      return { data: JSON.parse(text) };
     },
   },
 ];
