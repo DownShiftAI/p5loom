@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { handle, handleAny, serveHttp } from "../src/mcp/server.js";
 import { callTool, toolList, TOOLS } from "../src/mcp/tools.js";
+import { SKETCHES } from "../site/sketches.mjs";
 
 const BIN = fileURLToPath(new URL("../bin/p5loom-mcp.mjs", import.meta.url));
 const good = { version: 1, seed: 1, canvas: { width: 120, height: 80 }, elements: [{ type: "circle", x: 0.5, y: 0.5, r: 0.3, fill: "accent" }] };
@@ -178,4 +179,15 @@ test("http: POST /mcp answers JSON, a notification gets 202, and a non-local ori
   } finally {
     server.close();
   }
+});
+
+test("sketches are found by word, and one comes back with its code, its page and its credit", () => {
+  const list = (args) => JSON.parse(callTool("p5loom_list_sketches", args).content[0].text);
+  assert.equal(list({}).length, SKETCHES.length);
+  assert.ok(list({ search: "CLIMATE" }).some((s) => s.id === "climate-spiral"));
+  assert.deepEqual(list({ search: "no such thing" }), []);
+  const got = callTool("p5loom_get_sketch", { id: "climate-spiral" }).content[0].text;
+  for (const part of ["createCanvas", "NASA", "/sketch/climate-spiral.html", "thecodingtrain.com/challenges/178-climate-spiral"]) assert.ok(got.includes(part), part);
+  for (const id of [undefined, 7, "../package", "__proto__"]) assert.equal(callTool("p5loom_get_sketch", { id }).isError, true);
+  assert.equal(callTool("p5loom_list_sketches", { search: ["x"] }).isError, true);
 });

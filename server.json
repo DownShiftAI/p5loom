@@ -6,6 +6,7 @@
   "websiteUrl": "https://p5loom.dawnshift.co",
   "repository": { "url": "https://github.com/DownShiftAI/p5loom", "source": "github" },
   "version": "0.2.0",
+  "remotes": [{ "type": "streamable-http", "url": "https://p5loom.dawnshift.co/mcp" }],
   "packages": [
     {
       "registryType": "npm",

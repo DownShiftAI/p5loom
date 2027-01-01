@@ -12,6 +12,8 @@ sent, what happened, and which version or commit you used. Fixes go into the new
 - **A spec is bounded.** At most 512 KB, 5,000 elements and 200,000 shapes, so a small spec cannot ask for endless work.
 - **The MCP server** makes no network requests of its own and reads only its own files. Over HTTP it answers only this computer unless you set
   a token, refuses requests from other websites, limits how often each caller may ask, and logs calls without their contents.
+- **The online server**, `https://p5loom.dawnshift.co/mcp`, answers anyone. It holds no accounts, tokens or saved data. It counts requests
+  by address, without logging the address, and draws at most 10,000 shapes. It runs apart from the website, read-only and not as root.
 - **A sketch (code mode) is code.** Its frame keeps it away from the page around it and off the network. It does not stop a
   sketch from using the processor. Run only sketches you trust.
 

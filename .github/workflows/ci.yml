@@ -66,6 +66,8 @@ jobs:
         with: { persist-credentials: false }
       - name: build the image
         run: docker build -f deploy/Dockerfile --build-arg GIT_SHA=${{ github.sha }} -t ghcr.io/downshiftai/p5loom-site:main .
+      - name: build the MCP server's image
+        run: docker build -f deploy/mcp.Dockerfile --build-arg GIT_SHA=${{ github.sha }} -t ghcr.io/downshiftai/p5loom-site:mcp .
       # Asked of the image itself: in the cluster the updater soon replaces it with the published one.
       - name: the image answers, and tells caches the right thing
         run: |
@@ -84,20 +86,26 @@ jobs:
           values > before.txt
           docker compose -f deploy/cluster/compose.yml up -d
           for i in $(seq 60); do $k get --raw /readyz >/dev/null 2>&1 && break; sleep 2; done
-          docker save ghcr.io/downshiftai/p5loom-site:main | docker exec -i p5loom-k3s ctr -n k8s.io images import -
-          $k apply -f - < deploy/k8s/p5loom.yaml
+          docker save ghcr.io/downshiftai/p5loom-site:main ghcr.io/downshiftai/p5loom-site:mcp | docker exec -i p5loom-k3s ctr -n k8s.io images import -
+          # The updater waits: it would replace this commit's images with the published ones before they are checked.
+          sed 's/replicas: 1$/replicas: 0/' deploy/k8s/p5loom.yaml | $k apply -f -
           $k -n p5loom rollout status deploy/p5loom --timeout=180s
-          $k -n p5loom rollout status deploy/updater --timeout=120s
+          $k -n p5loom rollout status deploy/mcp --timeout=180s
           curl -fsS --retry 10 --retry-all-errors --retry-delay 2 http://127.0.0.1:7850/healthz
           curl -fsSI http://127.0.0.1:7850/ | grep -i content-security-policy
+          # Several times, so that both copies of each Pod take part.
+          for i in 1 2 3 4 5; do node scripts/check-mcp.mjs http://127.0.0.1:7850/mcp; done
           values | diff before.txt -
           docker stats --no-stream p5loom-k3s
       - name: the updater can read and change the site, and nothing else
         run: |
           can() { docker exec p5loom-k3s kubectl -n p5loom auth can-i "$@" --as=system:serviceaccount:p5loom:updater || true; }
           [ "$(can patch deployments/p5loom)" = yes ]
+          [ "$(can patch deployments/mcp)" = yes ]
           [ "$(can patch deployments/updater)" = no ]
           [ "$(can get secrets)" = no ]
+          docker exec p5loom-k3s kubectl -n p5loom scale deploy/updater --replicas=1
+          docker exec p5loom-k3s kubectl -n p5loom rollout status deploy/updater --timeout=120s
           sleep 20; docker exec p5loom-k3s kubectl -n p5loom logs deploy/updater
       - name: no request fails while the site is replaced
         run: |
@@ -156,18 +164,31 @@ jobs:
           tags: |
             ghcr.io/downshiftai/p5loom-site:main
             ghcr.io/downshiftai/p5loom-site:${{ github.sha }}
+      # A tag of the same package, so it needs no settings of its own.
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: deploy/mcp.Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: GIT_SHA=${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          tags: |
+            ghcr.io/downshiftai/p5loom-site:mcp
+            ghcr.io/downshiftai/p5loom-site:mcp-${{ github.sha }}
 
   live:
     runs-on: ubuntu-latest
     needs: image
     permissions: {}
     steps:
-      - name: the public site serves this commit
+      - name: the public site and the MCP server serve this commit
         run: |
+          at() { curl -fsS -m 10 "https://p5loom.dawnshift.co$1?$i" 2>/dev/null || true; }
           for i in $(seq 40); do
-            got=$(curl -fsS -m 10 "https://p5loom.dawnshift.co/version.txt?$i" 2>/dev/null || true)
-            [ "$got" = "$GITHUB_SHA" ] && echo "live at $got" && exit 0
+            site=$(at /version.txt) mcp=$(at /mcp/version.txt)
+            [ "$site" = "$GITHUB_SHA" ] && [ "$mcp" = "$GITHUB_SHA" ] && echo "live at $site" && exit 0
             sleep 10
           done
-          echo "::error::the site does not serve $GITHUB_SHA after 7 minutes"
+          echo "::error::after 7 minutes the site serves $site and the MCP server $mcp, not $GITHUB_SHA"
           exit 1

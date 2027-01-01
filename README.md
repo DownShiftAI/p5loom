@@ -132,6 +132,12 @@ In Claude Code, one line adds the server (on Windows, outside WSL, put `cmd /c` 
 claude mcp add p5loom -- npx -y p5loom
 ```
 
+Or use it online, with nothing to install. Specs are sent to our server to be drawn and are not saved; for private numbers, use the line above instead:
+
+```sh
+claude mcp add --transport http p5loom https://p5loom.dawnshift.co/mcp
+```
+
 Or install the plugin, which also teaches Claude to make clear charts (Claude Code 2.1.275 or later):
 
 ```sh
@@ -152,10 +158,11 @@ node bin/p5loom-mcp.mjs --new-token              # print a new token
 - **Stdio** needs no token: the process runs as the user who started it.
 - **HTTP without a token** is allowed only on a loopback address. Any other address without a token is refused at start-up.
 - **HTTP with tokens** requires `Authorization: Bearer <token>` on every request. Set one token with `P5LOOM_MCP_TOKEN`, or several with `P5LOOM_MCP_TOKENS=name=token,...`. Tokens are stored as SHA-256 digests and compared in constant time.
+- **HTTP for everyone** (`--public`) needs no token and has tighter limits. It is how the online server runs; keep it behind a proxy that adds HTTPS.
 - **Rate limits** apply to each HTTP caller (`--rate`, `--burst`).
 - **Audit trail:** each tool call is one JSON line on stderr: caller, tool, outcome, duration. Arguments are never logged.
 
-Tools: `p5loom_reference`, `p5loom_element_types`, `p5loom_validate`, `p5loom_list_controls`, `p5loom_resolve`, `p5loom_describe`, `p5loom_render_svg`, `p5loom_list_examples`, `p5loom_get_example`. Resources: the reference, the schema and each example. Prompts: `make-chart`, `design-controls`, `review-spec`.
+Tools: `p5loom_reference`, `p5loom_element_types`, `p5loom_validate`, `p5loom_list_controls`, `p5loom_resolve`, `p5loom_describe`, `p5loom_render_svg`, `p5loom_list_examples`, `p5loom_get_example`, `p5loom_list_sketches`, `p5loom_get_sketch`. Resources: the reference, the schema and each example. Prompts: `make-chart`, `design-controls`, `review-spec`.
 
 ## Code mode
 
@@ -232,7 +239,7 @@ Requires Node.js 20 or later. Browser tests need Google Chrome (set `CHROME_PATH
 
 ```sh
 npm install
-npm test                 # unit and security tests (240)
+npm test                 # unit and security tests (248)
 npm run docs             # build the site into dist/
 npm run test:docs        # site build, links, policy and example checks
 npm run serve            # serve dist/ on http://127.0.0.1:4173 with the production policy

@@ -5,6 +5,8 @@
 //   http   POST /mcp with one JSON-RPC message or a batch, JSON replies. Two modes, see auth.js:
 //            open   no tokens, loopback address only
 //            token  every request needs "Authorization: Bearer <token>"
+//          and public, for a server meant for everyone: no token, tighter limits, and any website may call it, because
+//          there is nothing private behind it. Run it behind a proxy that adds HTTPS.
 //          Every HTTP caller is rate limited (ratelimit.js). Origins that are not local are refused, so a web page
 //          cannot use a local server as a relay.
 //
@@ -25,9 +27,11 @@ const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const INSTRUCTIONS =
   "p5loom turns a JSON spec into a p5.js picture. Read p5loom://reference or call p5loom_reference first. " +
   "Validate a spec before drawing it. p5loom_render_svg returns the picture as SVG text; p5loom_describe returns its text " +
-  "alternative. Prompts make-chart, design-controls and review-spec walk through common tasks.";
+  "alternative. For p5.js code to learn from, use p5loom_list_sketches and p5loom_get_sketch. Prompts make-chart, design-controls and review-spec walk through common tasks.";
 const MAX_BATCH = 50;
 const MAX_BODY = 1024 * 1024;
+// A public server draws for strangers, on a small machine: one request may cost about 50 ms and 1 MB, not 300 ms and 14 MB.
+const PUBLIC = { maxBatch: 5, maxShapes: 10000, perMinute: 60, burst: 30 };
 
 const error = (id, code, message) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
 
@@ -36,7 +40,7 @@ function defaultAudit(entry) {
 }
 
 // One message in, one reply out. Returns null for notifications, which take no reply.
-// ctx: { identity: string, audit: function(entry) | null }
+// ctx: { identity: string, audit: function(entry) | null, maxShapes: number, maxBatch: number }
 export function handle(msg, ctx = {}) {
   const identity = ctx.identity ?? "anonymous";
   if (!msg || typeof msg !== "object" || Array.isArray(msg) || msg.jsonrpc !== "2.0" || typeof msg.method !== "string") {
@@ -69,7 +73,7 @@ export function handle(msg, ctx = {}) {
         const started = Date.now();
         // A call that fails is logged too, and so is a tool that does not exist.
         try {
-          result = callTool(name, msg.params?.arguments ?? {});
+          result = callTool(name, msg.params?.arguments ?? {}, { maxShapes: ctx.maxShapes });
         } finally {
           ctx.audit?.({ t: new Date().toISOString(), identity, tool: name.slice(0, 64), ok: Boolean(result && !result.isError), ms: Date.now() - started });
         }
@@ -103,7 +107,8 @@ export function handle(msg, ctx = {}) {
 export function handleAny(input, ctx = {}) {
   if (Array.isArray(input)) {
     if (input.length === 0) return error(null, -32600, "empty batch");
-    if (input.length > MAX_BATCH) return error(null, -32600, `a batch holds at most ${MAX_BATCH} messages`);
+    const most = ctx.maxBatch ?? MAX_BATCH;
+    if (input.length > most) return error(null, -32600, `a batch holds at most ${most} messages`);
     const replies = input.map((m) => handle(m, ctx)).filter((r) => r !== null);
     return replies.length ? replies : null;
   }
@@ -139,6 +144,18 @@ function localOrigin(origin) {
   }
 }
 
+// Who an address belongs to, for counting. One home or server usually has a whole /64 of IPv6 addresses, so they count as one.
+export function network(address) {
+  const a = String(address ?? "").slice(0, 64).toLowerCase();
+  const v4 = /^(?:::ffff:)?(\d+\.\d+\.\d+\.\d+)$/.exec(a);
+  if (v4) return v4[1];
+  const [head, tail] = a.split("::");
+  const left = head.split(":").filter(Boolean);
+  const right = tail === undefined ? [] : tail.split(":").filter(Boolean);
+  const all = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  return all.slice(0, 4).map((part) => part.replace(/^0+(?=.)/, "")).join(":");
+}
+
 class BodyTooLarge extends RangeError {}
 
 function readBody(req) {
@@ -163,32 +180,46 @@ function readBody(req) {
 //   tokens      [{ name, token }]; none means open mode (loopback only). Default: read from the environment.
 //   host        the address to listen on. Default 127.0.0.1.
 //   rate        { perMinute, burst } for every caller. Default 120 a minute, bursts of 30.
+//   isPublic    answer anyone, with the limits in PUBLIC. Tokens are not used.
+//   callerHeader  in public mode, the header in which the proxy in front puts each caller's address, in lower case. Set it
+//               only when that proxy always overwrites it, or callers could invent addresses.
+//   release     in public mode, the text /mcp/version.txt answers with.
 //   audit       a function for audit entries, or false to turn the audit log off.
 // Returns { server, url, auth } once listening.
-export function serveHttp({ port = 7340, host = "127.0.0.1", tokens = tokensFromEnv(), rate = {}, audit = defaultAudit, now, allowOpen = false } = {}) {
-  const auth = createAuth({ tokens, host, allowOpen });
-  const limiter = createRateLimiter({ perMinute: rate.perMinute ?? 120, burst: rate.burst ?? 30, now });
+export function serveHttp({ port = 7340, host = "127.0.0.1", tokens = tokensFromEnv(), rate = {}, audit = defaultAudit, now, allowOpen = false, isPublic = false, callerHeader, release = "unknown" } = {}) {
+  const auth = isPublic ? createAuth({ host, allowOpen: true }) : createAuth({ tokens, host, allowOpen });
+  const limiter = createRateLimiter({ perMinute: rate.perMinute ?? (isPublic ? PUBLIC.perMinute : 120), burst: rate.burst ?? (isPublic ? PUBLIC.burst : 30), now });
+  const limits = isPublic ? { maxShapes: PUBLIC.maxShapes, maxBatch: PUBLIC.maxBatch } : {};
   const auditFn = audit === false ? null : audit;
 
   async function answer(req, res) {
     const named = req.headers.host ?? "";
     const base = `http://${PLAIN_HOST.test(named) ? named : `${host}:${port}`}`;
     const send = (status, body, headers = {}) => {
-      res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Cross-Origin-Resource-Policy": "same-origin", ...headers });
+      res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Cross-Origin-Resource-Policy": "same-origin", ...(isPublic && { "Access-Control-Allow-Origin": "*" }), ...headers });
       res.end(body === undefined ? undefined : JSON.stringify(body));
     };
     const origin = req.headers.origin;
-    if (origin && !localOrigin(origin)) return send(403, error(null, -32000, "origin not allowed"));
+    if (origin && !isPublic && !localOrigin(origin)) return send(403, error(null, -32000, "origin not allowed"));
     // With no token, only a request addressed to this computer is answered. A web page that points its own name at
     // 127.0.0.1 (DNS rebinding) sends that name here.
-    if (auth.mode === "open" && !allowOpen && !LOCAL.test(named)) return send(403, error(null, -32000, "host not allowed"));
+    if (auth.mode === "open" && !allowOpen && !isPublic && !LOCAL.test(named)) return send(403, error(null, -32000, "host not allowed"));
     const path = (req.url ?? "/").split("?")[0]; // not new URL(): it throws for an address such as //
 
-    if (path === "/.well-known/oauth-protected-resource") {
+    if (isPublic && path === "/mcp/version.txt" && req.method === "GET") {
+      res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+      return res.end(`${release}\n`);
+    }
+    // A public server has no sign-in, so it must not say how to sign in: an app would try.
+    if (!isPublic && path === "/.well-known/oauth-protected-resource") {
       if (req.method !== "GET") return send(405, error(null, -32000, "use GET"), { Allow: "GET" });
       return send(200, { resource: `${base}/mcp`, resource_name: "p5loom", bearer_methods_supported: ["header"] });
     }
     if (path !== "/mcp") return send(404, error(null, -32000, "not found: the endpoint is /mcp"));
+    if (isPublic && req.method === "OPTIONS") {
+      res.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type, Accept, Authorization, MCP-Protocol-Version, Mcp-Session-Id", "Access-Control-Max-Age": "86400" });
+      return res.end();
+    }
     if (req.method !== "POST") return send(405, error(null, -32000, "use POST /mcp"), { Allow: "POST" });
 
     const caller = auth.identify(req.headers.authorization);
@@ -197,7 +228,9 @@ export function serveHttp({ port = 7340, host = "127.0.0.1", tokens = tokensFrom
         "WWW-Authenticate": `Bearer realm="p5loom", resource_metadata="${base}/.well-known/oauth-protected-resource"`,
       });
     }
-    const slot = limiter.take(caller.name);
+    // The address is used to count requests and is never logged.
+    const who = isPublic ? network((callerHeader && req.headers[callerHeader]) || req.socket.remoteAddress) : caller.name;
+    const slot = limiter.take(who);
     if (!slot.allowed) {
       return send(429, error(null, -32002, "too many requests: slow down and try again"), { "Retry-After": String(slot.retryAfter) });
     }
@@ -206,8 +239,8 @@ export function serveHttp({ port = 7340, host = "127.0.0.1", tokens = tokensFrom
     try {
       const text = await readBody(req);
       const input = JSON.parse(text);
-      if (Array.isArray(input)) limiter.charge(caller.name, Math.min(input.length, MAX_BATCH) - 1);
-      reply = handleAny(input, { identity: caller.name, audit: auditFn });
+      if (Array.isArray(input)) limiter.charge(who, Math.min(input.length, MAX_BATCH) - 1);
+      reply = handleAny(input, { identity: isPublic ? "public" : caller.name, audit: auditFn, ...limits });
     } catch (e) {
       if (e instanceof BodyTooLarge) {
         res.once("finish", () => req.destroy());

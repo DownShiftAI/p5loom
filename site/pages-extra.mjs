@@ -5,13 +5,14 @@ import { esc } from "./html.mjs";
 import { TOOLS } from "../src/mcp/tools.js";
 import { PROMPTS } from "../src/mcp/prompts.js";
 import { listResources } from "../src/mcp/resources.js";
+import { SKETCHES } from "./sketches.mjs";
 import { CONTROL_TYPES, MAX_CONTROLS } from "../src/controls.js";
 import { CHART_TYPES, MAX_TABLES, MAX_ROWS } from "../src/chart.js";
 import { SKETCH_MAX_BYTES } from "../src/sketch.js";
 import { MAX_PICTURES, blockHtml } from "../src/markdown.js";
 import { code } from "./highlight.mjs";
 import { conversation, numbersToHeights, sandbox } from "./motion.mjs";
-import { APPS, ASK_AI, PLUGIN, RUN, P5_TAG } from "./setup.mjs";
+import { APPS, ASK_AI, PLUGIN, RUN, P5_TAG, ONLINE, ONLINE_APPS } from "./setup.mjs";
 
 // A demo with a share key brings its own Theme control, so it does not follow the page.
 const demo = (id, caption, share) =>
@@ -366,7 +367,7 @@ ${sandbox}
 export const MCP_PAGE = {
   path: "/docs/mcp.html",
   title: "Connect an AI app",
-  description: "Connect p5loom to Claude, Cursor, VS Code or any MCP client. Open for local use, token-protected for everything else, with rate limits.",
+  description: "Connect p5loom to Claude, Cursor, VS Code or any MCP client: online with one address and nothing to install, or on your own computer.",
   body: `
 <h1>Connect an AI app</h1>
 <p class="lede">Add p5loom to Claude, Cursor, VS Code or any other app that supports MCP, the Model Context Protocol. Then ask for a picture in plain words.</p>
@@ -376,8 +377,21 @@ ${conversation}
 <p>If your app can read web pages and change files, paste this. The page it reads is <a href="/llms.txt">a short guide written for AI apps</a>.</p>
 ${code(ASK_AI, "text")}
 
-<h2>Or set it up yourself</h2>
-<p>You need <a href="https://nodejs.org">Node.js</a> 20 or later and <a href="https://git-scm.com">Git</a>. Find your app, copy, and paste. There is nothing else to download and no account to make. The first start takes a little longer, because it fetches the code.</p>
+<h2>Online: nothing to install</h2>
+<p>p5loom runs at this address, free and with no account. Give it to any app that takes a remote MCP server:</p>
+${code(ONLINE, "text")}
+${ONLINE_APPS.map((a) => `<h3 id="${a.id}">${a.name}</h3>
+<p>${a.where}</p>
+${code(a.sample, a.lang)}`).join("\n")}
+<h3 id="online-limits">What to know first</h3>
+<ul>
+  <li><strong>Your data leaves your computer.</strong> The spec, with the numbers in it, is sent to our server to be drawn. It is not saved. Our log keeps the time, the tool's name, whether it worked and how long it took, never your data. For private numbers, run p5loom on your own computer, as below.</li>
+  <li><strong>It is shared.</strong> Each address may ask about 60 times a minute, and a picture may have up to 10,000 shapes. On your own computer the limit is 200,000.</li>
+  <li><strong>It comes with no promise of being up.</strong> Do not build something important on it. Run your own copy for that.</li>
+</ul>
+
+<h2>On your own computer</h2>
+<p>Nothing you draw leaves your machine. You need <a href="https://nodejs.org">Node.js</a> 20 or later and <a href="https://git-scm.com">Git</a>. Find your app, copy, and paste. There is nothing else to download and no account to make. The first start takes a little longer, because it fetches the code.</p>
 <p>${APPS.map((a) => `<a href="#${a.id}">${a.name}</a>`).join(", ")}</p>
 ${APPS.map((a) => `<h3 id="${a.id}">${a.name}</h3>
 <p>${a.where}</p>
@@ -391,8 +405,13 @@ ${code(PLUGIN, "sh")}
 <h2>Check that it works</h2>
 <p>Restart the app and ask: “Use p5loom to chart 120, 180 and 150 for January, February and March.” You should get a picture with three bars.</p>
 
+<h2 id="sketches">Ask for a sketch</h2>
+<p>The server also knows the ${SKETCHES.length} p5.js sketches of <a href="/docs/coding-train.html">this site's gallery</a>, many of them after Coding Train challenges. Ask, for example:</p>
+${code("Find the p5loom sketch about climate, explain how the code works, and change it to show only the years since 2000.", "text")}
+<p>The app gets the code, a link to <a href="/sketch/climate-spiral.html">see it run</a>, and credit for the idea. A sketch is a program, not a spec: paste it into <a href="https://editor.p5js.org">the p5.js editor</a> to run it. The server never runs one.</p>
+
 <h2>What the app can do</h2>
-<p>It can check a spec, see what it draws, change its controls, and get the picture back as SVG. The server also gives it the spec reference, the JSON Schema, the examples and ${PROMPTS.length} prompts for common tasks. It runs as you, on your computer, so it needs no token.</p>
+<p>It can check a spec, see what it draws, change its controls, and get the picture back as SVG. The server also gives it the spec reference, the JSON Schema, the examples, the sketches and ${PROMPTS.length} prompts for common tasks. On your own computer it runs as you, so it needs no token.</p>
 
 <h2>Over HTTP, open</h2>
 <p class="sub">No token, this computer only.</p>
@@ -406,13 +425,18 @@ ${code(httpToken)}
 <p>Several callers, each with its own token, so one can be revoked without affecting the others. The name appears in the audit log.</p>
 ${code(multiToken)}
 
+<h2>Over HTTP, for everyone</h2>
+<p class="sub">How the online server runs.</p>
+<p><code>--public</code> answers any caller without a token, with tighter limits. Use it only behind a proxy that adds HTTPS. Behind a proxy every request seems to come from one place, so name the header in which the proxy puts each caller's address, and make sure the proxy always sets it.</p>
+${code(`${RUN} --http 7340 --public --caller-header x-client-ip`)}
+
 <h2>Rate limits</h2>
 <p class="sub">Every HTTP caller.</p>
-<p>Each caller has a bucket: a burst of <code>--burst</code> requests (default 30) that refills at <code>--rate</code> a minute (default 120). A caller over its limit gets <code>429</code> with <code>Retry-After</code>. Other callers are not affected. Stdio is not rate limited, because the local user is already trusted.</p>
+<p>Each caller has a bucket: a burst of <code>--burst</code> requests (default 30) that refills at <code>--rate</code> a minute (default 120, or 60 with <code>--public</code>). A caller over its limit gets <code>429</code> with <code>Retry-After</code>. Other callers are not affected. Stdio is not rate limited, because the local user is already trusted.</p>
 
 <h2>Audit trail</h2>
 <p class="sub">One line per tool call, on stderr.</p>
-<p>Each call writes who (the caller's name, or <code>stdio</code>, or <code>open</code>), which tool, whether it succeeded, and how long it took. Arguments are never written, so a spec or a token in a request does not reach the log.</p>
+<p>Each call writes who (the caller's name, or <code>stdio</code>, <code>open</code> or <code>public</code>), which tool, whether it succeeded, and how long it took. Arguments are never written, so a spec or a token in a request does not reach the log.</p>
 
 <h2>Tools</h2>
 <p class="sub">${TOOLS.length} tools, all pure.</p>

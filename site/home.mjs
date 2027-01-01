@@ -2,6 +2,7 @@
 // each of them into the line it became. site.js draws the threads (see "loom" there); without it the words stay
 // underlined in the colour of their line. Numbers come from the library, never typed in here.
 
+import { ONLINE_CLAUDE_CODE } from "./setup.mjs";
 import { esc } from "./html.mjs";
 import { readFileSync } from "node:fs";
 import { MAX_SPEC_BYTES } from "../src/policy.js";
@@ -61,12 +62,12 @@ export const HOME = {
 <section class="row top-aligned" aria-labelledby="ai-title">
   <div class="words">
     <h2 id="ai-title">Use it from your AI app</h2>
-    <p>p5loom has an MCP server, the standard way to give an AI app a new tool. It runs on your own computer and is free.</p>
+    <p>p5loom has an MCP server, the standard way to give an AI app a new tool. Use it online with nothing to install, or run it on your own computer. Both are free.</p>
     <p><a href="/docs/mcp.html">Set it up for Claude, Cursor or VS Code</a></p>
   </div>
   <ol class="steps">
-    <li><strong>Connect it once.</strong> You need Node.js. In Claude Code it is one line:
-      ${code("claude mcp add p5loom -- npx -y p5loom")}</li>
+    <li><strong>Connect it once.</strong> In Claude Code it is one line:
+      ${code(ONLINE_CLAUDE_CODE)}</li>
     <li><strong>Ask for a picture.</strong> The AI app writes a short description called a spec. p5loom checks it and lists any mistakes, so the app can correct them.</li>
     <li><strong>Get it back and move it.</strong> The picture comes back as an SVG image. Put the spec in the <a href="/playground.html">playground</a> to use its sliders.</li>
   </ol>
