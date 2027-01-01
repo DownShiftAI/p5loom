@@ -93,7 +93,8 @@ jobs:
           $k -n p5loom rollout status deploy/mcp --timeout=180s
           curl -fsS --retry 10 --retry-all-errors --retry-delay 2 http://127.0.0.1:7850/healthz
           curl -fsSI http://127.0.0.1:7850/ | grep -i content-security-policy
-          node scripts/check-mcp.mjs http://127.0.0.1:7850/mcp
+          # Several times, so that both copies of each Pod take part.
+          for i in 1 2 3 4 5; do node scripts/check-mcp.mjs http://127.0.0.1:7850/mcp; done
           values | diff before.txt -
           docker stats --no-stream p5loom-k3s
       - name: the updater can read and change the site, and nothing else

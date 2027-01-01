@@ -70,8 +70,9 @@ test("an address is counted whole for IPv4, and by its first half for IPv6", () 
 
 test("nginx sends /mcp to the address the cluster gives the server, and always sets the caller's address", () => {
   const read = (f) => readFileSync(new URL(`../deploy/${f}`, import.meta.url), "utf8");
-  const ip = /name: mcp\n  namespace: p5loom\nspec:\n  clusterIP: (\S+)/.exec(read("k8s/p5loom.yaml").replace(/\r/g, ""))[1];
-  assert.ok(read("nginx.conf").includes(`proxy_pass http://${ip}:7340;`));
+  const port = /targetPort: http, nodePort: (\d+) \}\]\n---\n# The updater/.exec(read("k8s/p5loom.yaml").replace(/\r/g, ""))[1];
+  assert.ok(read("nginx.conf").includes(`proxy_pass http://10.42.0.1:${port};`));
+  assert.ok(!read("cluster/compose.yml").includes(port), "the MCP port is reached through nginx only");
   assert.ok(read("nginx.conf").includes("proxy_set_header X-Client-IP $http_cf_connecting_ip;"));
   assert.ok(read("mcp.Dockerfile").includes('"--caller-header", "x-client-ip"'));
 });

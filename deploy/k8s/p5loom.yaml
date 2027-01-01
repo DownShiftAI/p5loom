@@ -123,9 +123,11 @@ metadata:
   name: mcp
   namespace: p5loom
 spec:
-  clusterIP: 10.43.73.40   # also in deploy/nginx.conf
+  # nginx reaches this at the node's own address, 10.42.0.1. Through the Service's address, replies between two Pods of one
+  # node get lost unless the server has the br_netfilter kernel module. The port is not published outside the cluster.
+  type: NodePort
   selector: { app: mcp }
-  ports: [{ name: http, port: 7340, targetPort: http }]
+  ports: [{ name: http, port: 7340, targetPort: http, nodePort: 30081 }]
 ---
 # The updater may read and change two objects: the Deployments named p5loom and mcp.
 apiVersion: v1
