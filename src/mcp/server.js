@@ -174,7 +174,7 @@ export function serveHttp({ port = 7340, host = "127.0.0.1", tokens = tokensFrom
     const named = req.headers.host ?? "";
     const base = `http://${PLAIN_HOST.test(named) ? named : `${host}:${port}`}`;
     const send = (status, body, headers = {}) => {
-      res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...headers });
+      res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Cross-Origin-Resource-Policy": "same-origin", ...headers });
       res.end(body === undefined ? undefined : JSON.stringify(body));
     };
     const origin = req.headers.origin;

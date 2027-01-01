@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { code, guess, highlight } from "../site/highlight.mjs";
+import { words } from "../site/html.mjs";
 import { SKETCHES } from "../site/sketches.mjs";
 import { SKETCH_PAGES } from "../site/sketch-pages.mjs";
 import { APPS, CLAUDE_CODE, PLUGIN, RUN } from "../site/setup.mjs";
@@ -16,7 +17,7 @@ import { assertSketch, SKETCH_NAME_RE } from "../src/sketch.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const json = (path) => JSON.parse(readFileSync(join(root, path), "utf8"));
-const plain = (html) => html.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+const plain = (html) => words(html).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 
 test("colouring code never changes, drops or reorders a character", () => {
   for (const s of SKETCHES) assert.equal(plain(highlight(s.source, "js")), s.source, s.id);

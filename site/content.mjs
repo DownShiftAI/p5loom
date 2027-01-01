@@ -1,6 +1,7 @@
 // The site's words. Each page is an HTML fragment rendered inside site/layout.mjs. Numbers that describe the library
 // (limits, contrast ratios, token values) are read from the library itself, so the docs cannot drift from the code.
 
+import { esc } from "./html.mjs";
 import { readFileSync } from "node:fs";
 import { THEMES, TOKENS, contrast } from "../src/theme.js";
 import { MAX_SPEC_BYTES, MAX_ELEMENTS, MAX_POINTS, MAX_DRAW_OPS } from "../src/policy.js";
@@ -12,10 +13,9 @@ import { HOME } from "./home.mjs";
 import { code } from "./highlight.mjs";
 import { GALLERY_PAGES } from "./sketch-pages.mjs";
 import { sameSeed, specToPicture } from "./motion.mjs";
-import { INSTALL } from "./setup.mjs";
+import { INSTALL, P5_TAG } from "./setup.mjs";
 import { CONTROLS_PAGE, MCP_PAGE, CHARTS_PAGE, INTEGRATIONS_PAGE, CODE_MODE_PAGE } from "./pages-extra.mjs";
 
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // Swatch classes (sw-light-bg and so on) are generated from the theme table in the build, so no inline styles are needed.
 const swatch = (t, k) => `<span class="sw sw-${t}-${k}" aria-hidden="true"></span>`;
 const ratio = (a, b) => contrast(THEMES[a][b[0]], THEMES[a][b[1]]).toFixed(2);
@@ -84,7 +84,7 @@ const helloSpec = `{
   ]
 }`;
 
-const mountSample = `<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.3/p5.min.js"></script>
+const mountSample = `${P5_TAG}
 <div id="chart"></div>
 <script type="module">
   import { mount } from "https://p5loom.dawnshift.co/lib/index.js";
@@ -122,7 +122,7 @@ ${specToPicture}
 
 <h2>1. Load p5.js</h2>
 <p>p5loom uses the p5 constructor you give it, so load p5.js first. The site uses the 1.11.3 build from cdnjs:</p>
-${code(`<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.3/p5.min.js"></script>`)}
+${code(`${P5_TAG}`)}
 
 <h2>2. Get the library</h2>
 <p>The package is not on npm yet, so install it from GitHub:</p>

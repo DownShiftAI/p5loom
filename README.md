@@ -34,7 +34,9 @@ To use it from an AI app instead, see [below](#use-it-from-an-ai-client-mcp).
 Load p5.js, then mount a spec:
 
 ```html
-<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.3/p5.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.3/p5.min.js"
+  integrity="sha512-I0Pwwz3PPNQkWes+rcSoQqikKFfRmTfGQrcNzZbm8ALaUyJuFdyRinl805shE8xT6iEWsWgvRxdXb3yhQNXKoA=="
+  crossorigin="anonymous"></script>
 <div id="chart"></div>
 <script type="module">
   import { mount } from "p5loom";

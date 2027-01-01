@@ -3,11 +3,12 @@
 import { REFERENCE, TOOLS } from "../src/mcp/tools.js";
 import { PAGES } from "./content.mjs";
 import { EXAMPLES } from "./examples.mjs";
+import { words } from "./html.mjs";
 import { SITE } from "./layout.mjs";
-import { APPS, INSTALL, PLUGIN } from "./setup.mjs";
+import { APPS, INSTALL, PLUGIN, P5_TAG } from "./setup.mjs";
 import { SKETCHES } from "./sketches.mjs";
 
-const plain = (html) => html.replace(/<code>(.*?)<\/code>/g, "`$1`").replace(/<[^>]+>/g, "");
+const plain = (html) => words(html.replace(/<code>(.*?)<\/code>/g, "`$1`"));
 const link = (p) => `- [${p.title}](${SITE}${p.path}): ${p.description}`;
 const docs = PAGES.filter((p) => p.path.startsWith("/docs/"));
 
@@ -45,7 +46,7 @@ ${INSTALL}
 \`\`\`
 
 \`\`\`html
-<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.3/p5.min.js"></script>
+${P5_TAG}
 <div id="chart"></div>
 <script type="module">
   import { mount } from "p5loom"; // through a bundler; without one, copy the package's src folder and import its index.js

@@ -1,12 +1,11 @@
 // Page shell: one header, one menu on phones, grouped docs links at the side, and what is on the page at the other side.
 // Scripts are external files only, so the site works under a strict Content-Security-Policy.
 
+import { esc, words } from "./html.mjs";
 import { DARK, LIGHT } from "./brand.mjs";
 
 import { P5_INTEGRITY, P5_SRC } from "../src/sketch.js";
 export const SITE = "https://p5loom.dawnshift.co";
-
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // The mark: two threads across, two down, each passing over one and under the next. The gaps are where one goes under.
 export const WEAVE = {
@@ -20,7 +19,7 @@ const link = (s, current) => `<a href="${s.href}"${s.href === current ? ' aria-c
 const groupsHtml = (groups, current) =>
   groups.map((g) => `<div class="group"><p>${esc(g.label)}</p>${g.pages.map((d) => link(d, current)).join("")}</div>`).join("\n        ");
 
-const slug = (html) => html.replace(/<[^>]+>|&[a-z]+;/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const slug = (html) => words(html).replace(/&[a-z]+;/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 // Gives every section heading an id, so it can be linked to, and returns the list for "On this page".
 function withIds(body) {
@@ -30,7 +29,7 @@ function withIds(body) {
     let id = given ?? slug(text);
     for (let n = 2; !given && used.has(id); n += 1) id = `${slug(text)}-${n}`;
     used.add(id);
-    toc.push({ id, text: text.replace(/<[^>]+>/g, "") });
+    toc.push({ id, text: words(text) });
     return `<h2 id="${id}">${text}</h2>`;
   });
   return { html: html.replaceAll("<table>", '<div class="table"><table>').replaceAll("</table>", "</table></div>"), toc };

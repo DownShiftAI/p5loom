@@ -23,6 +23,9 @@ export const HEADERS = {
   "Content-Security-Policy": CSP,
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
+  // Other sites may not open this one and keep hold of its window, or pull its files into their pages.
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Resource-Policy": "same-origin",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "accelerometer=(self), gyroscope=(self), camera=(), microphone=(), geolocation=(), payment=(), usb=()",
   "Strict-Transport-Security": "max-age=31536000",
@@ -34,5 +37,7 @@ export const FRAME_HEADERS = {
   ...HEADERS,
   "Content-Security-Policy": FRAME_CSP,
   "X-Frame-Options": "SAMEORIGIN",
+  // A sandboxed frame has no origin of its own, so its own script counts as coming from another site.
+  "Cross-Origin-Resource-Policy": "cross-origin",
   "Permissions-Policy": HEADERS["Permissions-Policy"].replaceAll("(self)", "*"),
 };

@@ -2,11 +2,10 @@
 // each of them into the line it became. site.js draws the threads (see "loom" there); without it the words stay
 // underlined in the colour of their line. Numbers come from the library, never typed in here.
 
+import { esc } from "./html.mjs";
 import { readFileSync } from "node:fs";
 import { MAX_SPEC_BYTES } from "../src/policy.js";
 import { code } from "./highlight.mjs";
-
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const live = (id, label, extra = "") =>
   `<div class="live" data-demo="${id}" data-follow-theme data-fit${extra} role="group" aria-label="${esc(label)}"></div>`;
@@ -15,9 +14,9 @@ const circle = JSON.parse(readFileSync(new URL("../examples/hello-circle.json", 
 const circleSpec = `{
   "version": ${circle.version},
   "seed": ${circle.seed},
-  "canvas": ${JSON.stringify(circle.canvas).replace(/([:,{])/g, "$1 ").replace("}", " }")},
+  "canvas": ${JSON.stringify(circle.canvas).replace(/([:,{])/g, "$1 ").replace(/}$/, " }")},
   "elements": [
-    ${circle.elements.map((e) => JSON.stringify(e).replace(/([:,{])/g, "$1 ").replace("}", " }").replace(' "r"', '\n      "r"')).join(",\n    ")}
+    ${circle.elements.map((e) => JSON.stringify(e).replace(/([:,{])/g, "$1 ").replace(/}$/, " }").replace(' "r"', '\n      "r"')).join(",\n    ")}
   ]
 }`;
 

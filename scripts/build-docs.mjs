@@ -194,7 +194,7 @@ export function checkSite(out) {
     if (!/<meta name="description" content="[^"]+">/.test(html)) problems.push(`${rel}: missing meta description`);
 
     // Content-Security-Policy: no inline script, no inline style, no inline event handlers.
-    for (const m of html.matchAll(/<script\b[^>]*>/g)) {
+    for (const m of html.matchAll(/<script\b[^>]*>/gi)) {
       if (!/\ssrc="/.test(m[0])) problems.push(`${rel}: inline <script> (the CSP forbids it)`);
     }
     if (/\sstyle="/.test(html)) problems.push(`${rel}: inline style attribute (the CSP forbids it)`);

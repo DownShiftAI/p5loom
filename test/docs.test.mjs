@@ -122,7 +122,7 @@ test("the playground page loads the playground module and p5 is not inline", () 
   const pg = readFileSync(join(out, "playground.html"), "utf8");
   assert.match(pg, /<script type="module" src="\/assets\/playground\.js"><\/script>/);
   assert.match(pg, /<textarea id="pg-spec"/);
-  assert.doesNotMatch(pg, /<script>[^<]/);
+  assert.doesNotMatch(pg, /<script>[^<]/i);
 });
 
 test("the check catches a broken link, an inline script and an inline style", () => {

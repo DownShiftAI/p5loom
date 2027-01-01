@@ -63,7 +63,7 @@ test("the frame page loads p5 and the sketch from this origin only, with no inli
   assert.match(csp, /script-src https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/p5\.js\/1\.11\.3\/p5\.min\.js 'self'/);
   assert.match(csp, /connect-src 'none'/);
   assert.doesNotMatch(csp, /script-src[^;]*unsafe-inline/, "no inline scripts");
-  assert.doesNotMatch(html, /<script>[^<]/, "no inline script in the document");
+  assert.doesNotMatch(html, /<script>[^<]/i, "no inline script in the document");
   assert.match(html, /<script src="\/sketches\/rings\/sketch\.js"><\/script>/);
   assert.match(html, /<link rel="stylesheet" href="\/sketches\/frame\.css">/);
   assert.match(html, /<meta name="description"/, "the site check needs a description on every page");

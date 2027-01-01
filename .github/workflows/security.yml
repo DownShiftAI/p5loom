@@ -131,6 +131,7 @@ jobs:
   attack:
     name: DAST, OWASP ZAP against the running site and server
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
@@ -146,12 +147,12 @@ jobs:
       - name: crawl the site, then attack it
         run: |
           docker run --rm --network host -v "$PWD/reports:/zap/wrk" -v "$PWD/.github/zap-rules.tsv:/zap/wrk/rules.tsv:ro" "$ZAP" \
-            zap-full-scan.py -t http://127.0.0.1:8080 -c rules.tsv -m 2 -T 20 -I -r zap-site.html -w zap-site.md -J zap-site.json
+            zap-full-scan.py -t http://127.0.0.1:8080 -c rules.tsv -m 2 -I -z "-config scanner.maxScanDurationInMins=12 -config scanner.threadPerHost=8" -r zap-site.html -w zap-site.md -J zap-site.json
       - name: attack the MCP server
         if: always()
         run: |
           docker run --rm --network host -v "$PWD/reports:/zap/wrk" -v "$PWD/.github/mcp-openapi.json:/zap/wrk/api.json:ro" -v "$PWD/.github/zap-rules.tsv:/zap/wrk/rules.tsv:ro" "$ZAP" \
-            zap-api-scan.py -t api.json -f openapi -c rules.tsv -T 10 -I -r zap-mcp.html -w zap-mcp.md -J zap-mcp.json
+            zap-api-scan.py -t api.json -f openapi -c rules.tsv -I -z "-config scanner.maxScanDurationInMins=5" -r zap-mcp.html -w zap-mcp.md -J zap-mcp.json
           curl -fsS -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"ping"}' http://127.0.0.1:7340/mcp
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

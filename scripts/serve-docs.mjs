@@ -3,7 +3,7 @@
 //   node scripts/serve-docs.mjs [--dir dist] [--port 4173]
 
 import { createServer } from "node:http";
-import { readFile, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { HEADERS, FRAME_HEADERS } from "../site/security-headers.mjs";
@@ -30,12 +30,14 @@ export function startServer({ dir, port = 0, host = "127.0.0.1" }) {
       let rel = normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, "");
       if (rel.includes("..")) throw new Error("bad path");
       let file = join(base, rel);
-      const info = await stat(file).catch(() => null);
-      if (info?.isDirectory()) file = join(file, "index.html");
       let body;
       let status = 200;
       try {
-        body = await readFile(file);
+        body = await readFile(file).catch((e) => {
+          if (e.code !== "EISDIR") throw e;
+          file = join(file, "index.html");
+          return readFile(file);
+        });
       } catch {
         status = 404;
         body = await readFile(join(base, "404.html"));

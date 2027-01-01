@@ -115,7 +115,7 @@ test("A04: any broken spec gives a list of problems, and any valid one gives a w
       const values = Object.fromEntries((Array.isArray(s.controls) ? s.controls : []).map((c) => [c.id, c[end] ?? c.value]));
       let svg;
       assert.doesNotThrow(() => (svg = renderSvg(buildPlan(s, values))), text);
-      const wrong = /[^<>]*(NaN|Infinity|undefined|<script)[^<>]*/.exec(svg.replace(/>[^<]*</g, "><").replace(/aria-label="[^"]*"/, ""));
+      const wrong = /[^<>]*(NaN|Infinity|undefined|<script)[^<>]*/i.exec(svg.replace(/>[^<]*</g, "><").replace(/aria-label="[^"]*"/, ""));
       assert.equal(wrong, null, `${wrong?.[0].slice(0, 200)}\n${text}`);
     }
   }

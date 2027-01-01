@@ -1,9 +1,9 @@
 // The two sketch galleries, and one page for each sketch: the sketch itself, what it shows, its code, and the credit.
 
+import { esc } from "./html.mjs";
 import { code } from "./highlight.mjs";
 import { CHALLENGES, SKETCHES } from "./sketches.mjs";
 
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const SETS = {
   train: { path: "/docs/coding-train.html", label: "Coding Train challenges" },
   maths: { path: "/docs/mathematics.html", label: "Mathematics" },

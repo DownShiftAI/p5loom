@@ -1,6 +1,7 @@
 // The pages added with controls, charts, integrations, code mode and the MCP server. Tool and resource lists are read
 // from the server's own registries, so the pages always match what a client sees.
 
+import { esc } from "./html.mjs";
 import { TOOLS } from "../src/mcp/tools.js";
 import { PROMPTS } from "../src/mcp/prompts.js";
 import { listResources } from "../src/mcp/resources.js";
@@ -9,9 +10,8 @@ import { CHART_TYPES, MAX_TABLES, MAX_ROWS } from "../src/chart.js";
 import { SKETCH_MAX_BYTES } from "../src/sketch.js";
 import { code } from "./highlight.mjs";
 import { conversation, numbersToHeights, sandbox } from "./motion.mjs";
-import { APPS, ASK_AI, PLUGIN, RUN } from "./setup.mjs";
+import { APPS, ASK_AI, PLUGIN, RUN, P5_TAG } from "./setup.mjs";
 
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // A demo with a share key brings its own Theme control, so it does not follow the page.
 const demo = (id, caption, share) =>
   `<figure class="demo"><div class="demo-stage" data-demo="${id}" data-fit${share ? ` data-share="${share}"` : " data-follow-theme"} role="group" aria-label="${esc(caption)}"></div><figcaption>${esc(caption)}</figcaption></figure>`;
@@ -77,7 +77,7 @@ const P5Loom = p5LoomVueComponent({ h, defineComponent });
   <P5Loom :spec="spec" :values="{ dots: 300 }" @change="save" />
 </template>`;
 
-const elementSample = `<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.3/p5.min.js"></script>
+const elementSample = `${P5_TAG}
 <script type="module">
   import { defineP5Loom } from "/lib/element.js";
   defineP5Loom();

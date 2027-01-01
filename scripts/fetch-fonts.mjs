@@ -37,7 +37,8 @@ async function main() {
   for (const face of FACES) {
     const css = await (await fetch(`https://fonts.googleapis.com/css2?family=${face.query}&display=swap`, { headers: { "User-Agent": UA } })).text();
     for (const { weight, url } of latinBlocks(css)) {
-      if (!url || !weight) continue;
+      // The answer comes from another server, so only the expected address and a plain weight are used.
+      if (!/^https:\/\/fonts\.gstatic\.com\/[\w./-]+$/.test(url ?? "") || !/^\d{3}( \d{3})?$/.test(weight ?? "")) continue;
       const bytes = Buffer.from(await (await fetch(url)).arrayBuffer());
       const name = `${face.file}-${weight.replace(" ", "-")}.woff2`;
       writeFileSync(join(OUT, name), bytes);
