@@ -56,6 +56,8 @@ apollonian-gasket | Apollonian gasket | 182-apollonian-gasket
 toothpicks | Toothpicks | 126-toothpicks
 dla-tree | Coral growth | 34-diffusion-limited-aggregation
 brownian-snowflake | Brownian snowflake | 127-brownian-tree-snowflake`,
+    "Real data": `
+climate-spiral | Climate spiral | 178-climate-spiral | 448`,
     "Simple rules, big patterns": `
 game-of-life | Game of Life | 85-the-game-of-life
 langtons-ant | Langton's ant | 89-langtons-ant
