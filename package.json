@@ -1,6 +1,6 @@
 {
   "name": "p5loom",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "mcpName": "io.github.DownShiftAI/p5loom",
   "description": "Spec-first, themed, accessible p5.js visualisations: controls, charts, SVG output, code mode, React and Vue wrappers, and an MCP server.",
   "keywords": [

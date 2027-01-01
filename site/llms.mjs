@@ -22,8 +22,6 @@ const head = () => `# p5loom
 - To learn from or change a p5.js sketch: call p5loom_list_sketches, then p5loom_get_sketch.
 - To put pictures on a web page: install the library (below), load p5.js 1.11.3, and call mount.
 
-p5loom is not on npm yet. Install it from GitHub exactly as shown. Do not run "npm install p5loom".
-
 ## Add the MCP server, online
 
 Nothing to install, no account and no token: ${ONLINE} (streamable HTTP). Specs are sent to that server to be drawn and are not saved. If the user's data is private, or they want no outside server, use the next section instead. Ask if you are not sure.
@@ -32,7 +30,7 @@ ${ONLINE_APPS.map((a) => `### ${a.name}\n\n${plain(a.where)}\n\n\`\`\`${a.lang}\
 
 ## Or add it on the user's computer
 
-Use one of the two, not both. It needs Node.js 20 or later and Git. It runs on the user's computer, needs no account or token, and makes no network calls of its own.
+Use one of the two, not both. It needs Node.js 20 or later. It runs on the user's computer, needs no account or token, and makes no network calls of its own.
 
 ${APPS.map((a) => `### ${a.name}\n\n${plain(a.where)}\n\n\`\`\`${a.lang}\n${a.sample}\n\`\`\``).join("\n\n")}
 

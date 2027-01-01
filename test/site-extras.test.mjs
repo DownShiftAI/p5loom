@@ -68,7 +68,7 @@ test("every sketch is safe to serve, has its words, its picture and its credit",
 
 test("the setup samples all run the same command, and the JSON ones are JSON", () => {
   for (const a of APPS) {
-    assert.ok(a.sample.includes("github:DownShiftAI/p5loom"), a.id);
+    assert.doesNotMatch(a.sample, /github:/, `${a.id}: the package comes from npm`);
     if (a.lang !== "json") continue;
     const server = Object.values(JSON.parse(a.sample))[0].p5loom;
     assert.equal([server.command, ...server.args].join(" "), RUN, a.id);

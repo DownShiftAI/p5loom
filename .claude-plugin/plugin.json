@@ -1,7 +1,7 @@
 {
   "name": "p5loom",
   "description": "Charts and pictures from a plain JSON description, with sliders, themes and text descriptions. Adds the p5loom tools and a skill for making clear charts.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": { "name": "Dawnshift" },
   "homepage": "https://p5loom.dawnshift.co",
   "repository": "https://github.com/DownShiftAI/p5loom",

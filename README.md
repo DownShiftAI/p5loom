@@ -2,14 +2,14 @@
 
 **Describe a picture as data. p5loom draws it.**
 
-[![tests](https://github.com/DownShiftAI/p5loom/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DownShiftAI/p5loom/actions/workflows/ci.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![tests](https://github.com/DownShiftAI/p5loom/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DownShiftAI/p5loom/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/p5loom)](https://www.npmjs.com/package/p5loom) [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 [![A sentence about hot chai, warm water and cold lassi becomes a line chart, and a slider lets time pass](https://raw.githubusercontent.com/DownShiftAI/p5loom/main/docs/images/p5loom.gif)](https://p5loom.dawnshift.co)
 
 Ask your AI app for a chart. In Claude Code, one line adds p5loom (on Windows, put `cmd /c` before `npx`):
 
 ```sh
-claude mcp add p5loom -- npx -y github:DownShiftAI/p5loom
+claude mcp add p5loom -- npx -y p5loom
 ```
 
 Or [try it in the playground](https://p5loom.dawnshift.co/playground.html), with nothing to install.
@@ -38,10 +38,8 @@ p5loom turns a small JSON spec into a [p5.js](https://p5js.org) visualisation. T
 
 ## Install
 
-p5loom is not on npm yet. Until it is, install it from GitHub (this needs Git):
-
 ```sh
-npm install github:DownShiftAI/p5loom
+npm install p5loom
 ```
 
 To use it from an AI app instead, see [below](#use-it-from-an-ai-client-mcp).
@@ -131,7 +129,7 @@ Scales are `band` (categories, the default for bars), `linear` (numbers, zero ba
 In Claude Code, one line adds the server (on Windows, outside WSL, put `cmd /c` before `npx`):
 
 ```sh
-claude mcp add p5loom -- npx -y github:DownShiftAI/p5loom
+claude mcp add p5loom -- npx -y p5loom
 ```
 
 Or use it online, with nothing to install. Specs are sent to our server to be drawn and are not saved; for private numbers, use the line above instead:
@@ -199,7 +197,7 @@ import { markdownItP5Loom, remarkP5Loom, drawCodeBlocks } from "p5loom/markdown"
 There is a plugin for markdown-it, one for remark, and a function for pages that are already HTML. For a GitHub README, which takes no plugins, this command writes the pictures as SVG files:
 
 ```sh
-npx -y -p github:DownShiftAI/p5loom p5loom-md README.src.md -o README.md
+npx -y -p p5loom p5loom-md README.src.md -o README.md
 ```
 
 See the [Markdown page](https://p5loom.dawnshift.co/docs/markdown.html).
