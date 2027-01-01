@@ -65,8 +65,8 @@ export const HOME = {
     <p><a href="/docs/mcp.html">Set it up for Claude, Cursor or VS Code</a></p>
   </div>
   <ol class="steps">
-    <li><strong>Connect it once.</strong> You need Node.js and Git. In Claude Code it is one line:
-      ${code("claude mcp add p5loom -- npx -y github:DownShiftAI/p5loom")}</li>
+    <li><strong>Connect it once.</strong> You need Node.js. In Claude Code it is one line:
+      ${code("claude mcp add p5loom -- npx -y p5loom")}</li>
     <li><strong>Ask for a picture.</strong> The AI app writes a short description called a spec. p5loom checks it and lists any mistakes, so the app can correct them.</li>
     <li><strong>Get it back and move it.</strong> The picture comes back as an SVG image. Put the spec in the <a href="/playground.html">playground</a> to use its sliders.</li>
   </ol>

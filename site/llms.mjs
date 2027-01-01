@@ -21,11 +21,9 @@ const head = () => `# p5loom
 - To make pictures in a chat or an editor: add the MCP server (below). Then call p5loom_reference, write a spec, call p5loom_validate until it is valid, and call p5loom_render_svg.
 - To put pictures on a web page: install the library (below), load p5.js 1.11.3, and call mount.
 
-p5loom is not on npm yet. Install it from GitHub exactly as shown. Do not run "npm install p5loom".
-
 ## Add the MCP server
 
-It needs Node.js 20 or later and Git. It runs on the user's computer, needs no account or token, and makes no network calls of its own.
+It needs Node.js 20 or later. It runs on the user's computer, needs no account or token, and makes no network calls of its own.
 
 ${APPS.map((a) => `### ${a.name}\n\n${plain(a.where)}\n\n\`\`\`${a.lang}\n${a.sample}\n\`\`\``).join("\n\n")}
 

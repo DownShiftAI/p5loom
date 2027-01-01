@@ -127,7 +127,7 @@ ${specToPicture}
 ${code(`${P5_TAG}`)}
 
 <h2>2. Get the library</h2>
-<p>The package is not on npm yet, so install it from GitHub:</p>
+<p>Install it from npm:</p>
 ${code(INSTALL)}
 <p>Or, with no tools at all, copy the <code>src/</code> folder of the repository next to your page. This site serves that folder at <code>/lib/</code>:</p>
 ${code(`<script type="module">
@@ -568,7 +568,6 @@ ${list.map(
 
 <h2>Next</h2>
 <ul>
-  <li>Publish to npm, then remove the private flag from the package.</li>
   <li>A formula element, such as <code>y = a*sin(b*x)</code>, with a slider for each letter. Not built yet.</li>
   <li>A graph element: boxes and links, arranged for you. Not built yet.</li>
 </ul>

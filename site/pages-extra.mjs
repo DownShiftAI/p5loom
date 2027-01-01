@@ -291,7 +291,7 @@ ${markdownSpec}
 <h2>In a GitHub README</h2>
 <p class="sub">Also for GitLab, npm, and any place where you can't add a plugin.</p>
 <p>These sites do not know p5loom, so turn the blocks into SVG files first. Write your text in one file and let the command make the other:</p>
-${code(`npx -y -p github:DownShiftAI/p5loom p5loom-md README.src.md -o README.md`)}
+${code(`npx -y -p p5loom p5loom-md README.src.md -o README.md`)}
 <p>It writes <code>README.md</code>, and the pictures in <code>README-images</code> beside it. Commit both. The source file is never changed, and if a block has a mistake nothing is written.</p>
 
 <h2>markdown-it</h2>

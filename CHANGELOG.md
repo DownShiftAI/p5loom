@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
+
+The first version on npm.
 
 Security (details in `docs/security-review-2027-01.md`):
 
@@ -25,7 +27,7 @@ Other changes:
 - Added: three examples to move: cooling drinks, a solar eclipse, and a square wave built from sine waves.
 - Changed: the website has a new look that matches the pictures, one menu on phones, grouped docs links, and a playground that can be used without writing JSON.
 - Added: `series-1` to `series-6` colours, `heading` on axes and `label` on paths.
-- Added: a Claude Code plugin, setup samples for five AI apps that run straight from GitHub, and `llms.txt` for AI apps.
+- Added: a Claude Code plugin, setup samples for five AI apps, and `llms.txt` for AI apps.
 - Added: five mathematics examples: sunflower seeds, times tables on a circle, the normal curve, doubling, and pi from dots.
 - Added: Markdown support. A `p5loom` code block becomes a picture, with plugins for markdown-it and remark, a browser function, and the `p5loom-md` command for GitHub READMEs.
 - Added: releases publish themselves from a version tag, to npm and the MCP registry, with no stored token.
@@ -33,7 +35,7 @@ Other changes:
 
 ## 0.1.0
 
-First release.
+First version, on GitHub only.
 
 - Spec format version 1: circle, rect, line, scatter and seeded random-dots elements, on normalised coordinates with theme tokens.
 - Controls: sliders, toggles and selects, bound to fields with `{ "control": id }`; `when` hides an element.

@@ -501,7 +501,7 @@ try {
     await page.$eval("#claude-code ~ .sample .copy", (b) => b.click());
     await new Promise((r) => setTimeout(r, 200));
     const copied = await page.evaluate(() => window.copied);
-    check(copied === "claude mcp add p5loom -- npx -y github:DownShiftAI/p5loom", `the copy button copies the command (${copied})`);
+    check(copied === "claude mcp add p5loom -- npx -y p5loom", `the copy button copies the command (${copied})`);
     await page.close();
   }
   }
