@@ -56,9 +56,10 @@ async function worker() {
       }, frames);
       const seen = await page.evaluate(() => {
         const c = document.querySelector("canvas");
-        const small = Object.assign(document.createElement("canvas"), { width: 61, height: 37 });
-        small.getContext("2d").drawImage(c, 0, 0, 61, 37);
-        const d = small.getContext("2d").getImageData(0, 0, 61, 37).data;
+        // Every pixel is read: a small copy can miss a thin line or a single dot.
+        const copy = Object.assign(document.createElement("canvas"), { width: c.width, height: c.height });
+        copy.getContext("2d").drawImage(c, 0, 0);
+        const d = copy.getContext("2d").getImageData(0, 0, c.width, c.height).data;
         const tones = new Set();
         for (let i = 0; i < d.length; i += 4) tones.add(`${d[i] >> 3},${d[i + 1] >> 3},${d[i + 2] >> 3}`);
         return { tones: tones.size, wide: c.width, high: c.height, controls: document.querySelectorAll("label input").length };

@@ -5,6 +5,7 @@ const TONES = ["#6b8cf0", "#e0a92e", "#2a9dbd", "#dd5566", "#b070d6", "#2f9e6c"]
 function setup() {
   createCanvas(640, 400);
   background("#131b30");
+  launch(width / 2);
 }
 
 const launch = (x) => sparks.push({ x, y: height, vx: random(-0.5, 0.5), vy: random(-9, -6.5), life: 1, tone: random(TONES), rocket: true });
