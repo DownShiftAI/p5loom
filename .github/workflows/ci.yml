@@ -99,6 +99,18 @@ jobs:
           [ "$(can patch deployments/updater)" = no ]
           [ "$(can get secrets)" = no ]
           sleep 20; docker exec p5loom-k3s kubectl -n p5loom logs deploy/updater
+      - name: no request fails while the site is replaced
+        run: |
+          k="docker exec p5loom-k3s kubectl -n p5loom"
+          $k rollout restart deploy/p5loom
+          ($k rollout status deploy/p5loom --timeout=180s; sleep 15; touch replaced) &
+          ok=0; bad=0
+          until [ -e replaced ]; do
+            if curl -fsS -m 5 -o /dev/null http://127.0.0.1:7850/healthz; then ok=$((ok+1)); else bad=$((bad+1)); fi
+            sleep 0.05
+          done
+          echo "$ok answered, $bad failed"
+          [ "$ok" -gt 100 ] && [ "$bad" = 0 ]
       - name: what happened, if it failed
         if: failure()
         run: |

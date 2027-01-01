@@ -33,6 +33,8 @@ spec:
         - name: p5loom
           image: ghcr.io/downshiftai/p5loom-site:main   # the updater replaces this with the exact digest
           ports: [{ name: http, containerPort: 8080 }]
+          # An old copy keeps answering for 10 seconds after it is told to stop, until no new requests are sent to it.
+          lifecycle: { preStop: { sleep: { seconds: 10 } } }
           readinessProbe:
             httpGet: { path: /healthz, port: http }
             initialDelaySeconds: 2
