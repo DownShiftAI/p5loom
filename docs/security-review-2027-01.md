@@ -11,7 +11,7 @@ Reviewed: the library, the MCP server, the website, the Docker and Kubernetes fi
 | --- | --- | --- | --- |
 | High | One HTTP request for the address `//` stopped the MCP server. No token was needed. | A05 | The address is no longer parsed in a way that can fail, and a failed request can no longer stop the server |
 | High | A 166-byte spec with the number 5e-324 on a log axis used up all memory | A04 | Table numbers have a smallest and a largest size |
-| High | The site's base image had 135 known problems, 39 of them high or critical | A06 | A smaller image, with current updates, scanned before each release |
+| High | The site's base image had 135 known problems, 39 of them high or critical | A06 | The current nginx, in a smaller image with the latest updates, scanned before each release |
 | Medium | Many charts on one table made a 94 KB spec into a 20 MB picture, and larger ones were possible | A04 | Every row read counts toward the limit of 200,000 shapes |
 | Medium | A batch of 50 messages cost the same as one in the rate limit | A04 | Each message counts |
 | Medium | A server running with no token answered requests addressed to another host name (DNS rebinding). The check on `Origin` still stopped ordinary websites. | A01 | Only this computer's own names are accepted |
