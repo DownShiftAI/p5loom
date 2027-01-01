@@ -26,3 +26,14 @@ export const APPS = [
 ];
 
 export const ASK_AI = "Read https://p5loom.dawnshift.co/llms.txt and set up p5loom for me. Tell me what you will change before you change it.";
+
+// The same server, run by this site, for apps that take an address. Nothing to install.
+export const ONLINE = "https://p5loom.dawnshift.co/mcp";
+export const ONLINE_CLAUDE_CODE = `claude mcp add --transport http p5loom ${ONLINE}`;
+export const ONLINE_APPS = [
+  { id: "online-claude", name: "Claude on the web and Claude Desktop", where: "Open Settings, then Connectors, then Add custom connector. Call it p5loom and paste this address. It needs no sign-in.", sample: ONLINE, lang: "text" },
+  { id: "online-claude-code", name: "Claude Code", where: "Run this in a terminal.", sample: ONLINE_CLAUDE_CODE, lang: "sh" },
+  { id: "online-cursor", name: "Cursor", where: "Put this in <code>.cursor/mcp.json</code> in your project, or <code>~/.cursor/mcp.json</code> for every project.", sample: json({ mcpServers: { p5loom: { url: ONLINE } } }), lang: "json" },
+  { id: "online-vs-code", name: "VS Code", where: "Put this in <code>.vscode/mcp.json</code> in your project.", sample: json({ servers: { p5loom: { type: "http", url: ONLINE } } }), lang: "json" },
+  { id: "online-codex", name: "Codex", where: "Put this in <code>~/.codex/config.toml</code>.", sample: `[mcp_servers.p5loom]\nurl = "${ONLINE}"`, lang: "toml" },
+];

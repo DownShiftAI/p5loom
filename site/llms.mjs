@@ -5,7 +5,7 @@ import { PAGES } from "./content.mjs";
 import { EXAMPLES } from "./examples.mjs";
 import { words } from "./html.mjs";
 import { SITE } from "./layout.mjs";
-import { APPS, INSTALL, PLUGIN, P5_TAG } from "./setup.mjs";
+import { APPS, INSTALL, ONLINE, ONLINE_APPS, PLUGIN, P5_TAG } from "./setup.mjs";
 import { SKETCHES } from "./sketches.mjs";
 
 const plain = (html) => words(html.replace(/<code>(.*?)<\/code>/g, "`$1`"));
@@ -19,13 +19,20 @@ const head = () => `# p5loom
 ## Two ways to use it
 
 - To make pictures in a chat or an editor: add the MCP server (below). Then call p5loom_reference, write a spec, call p5loom_validate until it is valid, and call p5loom_render_svg.
+- To learn from or change a p5.js sketch: call p5loom_list_sketches, then p5loom_get_sketch.
 - To put pictures on a web page: install the library (below), load p5.js 1.11.3, and call mount.
 
 p5loom is not on npm yet. Install it from GitHub exactly as shown. Do not run "npm install p5loom".
 
-## Add the MCP server
+## Add the MCP server, online
 
-It needs Node.js 20 or later and Git. It runs on the user's computer, needs no account or token, and makes no network calls of its own.
+Nothing to install, no account and no token: ${ONLINE} (streamable HTTP). Specs are sent to that server to be drawn and are not saved. If the user's data is private, or they want no outside server, use the next section instead. Ask if you are not sure.
+
+${ONLINE_APPS.map((a) => `### ${a.name}\n\n${plain(a.where)}\n\n\`\`\`${a.lang}\n${a.sample}\n\`\`\``).join("\n\n")}
+
+## Or add it on the user's computer
+
+Use one of the two, not both. It needs Node.js 20 or later and Git. It runs on the user's computer, needs no account or token, and makes no network calls of its own.
 
 ${APPS.map((a) => `### ${a.name}\n\n${plain(a.where)}\n\n\`\`\`${a.lang}\n${a.sample}\n\`\`\``).join("\n\n")}
 

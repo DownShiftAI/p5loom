@@ -14,6 +14,8 @@ Security (details in `docs/security-review-2027-01.md`):
 
 Other changes:
 
+- Added: the MCP server is online at `https://p5loom.dawnshift.co/mcp`, with nothing to install. `p5loom-mcp --http --public` runs your own.
+- Added: the MCP tools `p5loom_list_sketches` and `p5loom_get_sketch` give an AI app the code of the gallery's 111 sketches.
 - Fixed: chart elements that share a frame now share one x and one y scale. Bars line up with their labels, and two series can be compared.
 - Fixed: an axis that crosses zero always shows zero. Bars always start at zero.
 - Fixed: the MCP reference and element list now cover data tables and every chart element.

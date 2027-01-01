@@ -67,7 +67,67 @@ spec:
   selector: { app: p5loom }
   ports: [{ name: http, port: 80, targetPort: http, nodePort: 30080 }]
 ---
-# The updater may read and change one object: the Deployment named p5loom.
+# The public MCP server. nginx in the site's Pods sends /mcp here.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp
+  namespace: p5loom
+  labels: { app: mcp }
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 180
+  selector:
+    matchLabels: { app: mcp }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  template:
+    metadata:
+      labels: { app: mcp }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: mcp
+          image: ghcr.io/downshiftai/p5loom-site:mcp   # the updater replaces this with the exact digest
+          ports: [{ name: http, containerPort: 7340 }]
+          lifecycle: { preStop: { sleep: { seconds: 10 } } }
+          readinessProbe:
+            httpGet: { path: /mcp/version.txt, port: http }
+            initialDelaySeconds: 2
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /mcp/version.txt, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 10
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { cpu: 250m, memory: 192Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp
+  namespace: p5loom
+spec:
+  clusterIP: 10.43.73.40   # also in deploy/nginx.conf
+  selector: { app: mcp }
+  ports: [{ name: http, port: 7340, targetPort: http }]
+---
+# The updater may read and change two objects: the Deployments named p5loom and mcp.
 apiVersion: v1
 kind: ServiceAccount
 metadata: { name: updater, namespace: p5loom }
@@ -78,7 +138,7 @@ metadata: { name: updater, namespace: p5loom }
 rules:
   - apiGroups: ["apps"]
     resources: ["deployments"]
-    resourceNames: ["p5loom"]
+    resourceNames: ["p5loom", "mcp"]
     verbs: ["get", "patch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -92,26 +152,26 @@ kind: ConfigMap
 metadata: { name: updater, namespace: p5loom }
 data:
   update.sh: |
-    # Every minute: ask the registry which image `main` is, and if it is new, put it in the Deployment.
+    # Every minute: ask the registry which images `main` and `mcp` are, and put a new one in its Deployment.
     repo=downshiftai/p5loom-site
-    api=https://$KUBERNETES_SERVICE_HOST:$KUBERNETES_SERVICE_PORT/apis/apps/v1/namespaces/p5loom/deployments/p5loom
+    api=https://$KUBERNETES_SERVICE_HOST:$KUBERNETES_SERVICE_PORT/apis/apps/v1/namespaces/p5loom/deployments
     sa=/var/run/secrets/kubernetes.io/serviceaccount
     accept='Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json'
     kube() { curl -fsS -m 20 --cacert $sa/ca.crt -H "Authorization: Bearer $(cat $sa/token)" "$@"; }
-    check() {
+    check() { # the Deployment, which is also its container's name, and the image tag
       t=$(curl -fsS -m 20 "https://ghcr.io/token?scope=repository:$repo:pull" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
       [ -n "$t" ] || { echo "no registry token"; return; }
-      digest=$(curl -fsSI -m 20 -H "Authorization: Bearer $t" -H "$accept" "https://ghcr.io/v2/$repo/manifests/main" \
+      digest=$(curl -fsSI -m 20 -H "Authorization: Bearer $t" -H "$accept" "https://ghcr.io/v2/$repo/manifests/$2" \
         | tr -d '\r' | sed -n 's/^[Dd]ocker-[Cc]ontent-[Dd]igest: *//p')
-      case "$digest" in sha256:*) ;; *) echo "no digest for main"; return ;; esac
-      now=$(kube "$api") || { echo "cannot read the deployment"; return; }
+      case "$digest" in sha256:*) ;; *) echo "no digest for $2"; return ;; esac
+      now=$(kube "$api/$1") || { echo "cannot read the deployment $1"; return; }
       case "$now" in *"\"image\": \"ghcr.io/$repo@$digest\""*|*"\"image\":\"ghcr.io/$repo@$digest\""*) return ;; esac
-      kube -o /dev/null -X PATCH -H 'Content-Type: application/strategic-merge-patch+json' "$api" \
-        -d "{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"p5loom\",\"image\":\"ghcr.io/$repo@$digest\"}]}}}}" \
-        && echo "$(date -u +%FT%TZ) deployed $digest"
+      kube -o /dev/null -X PATCH -H 'Content-Type: application/strategic-merge-patch+json' "$api/$1" \
+        -d "{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"$1\",\"image\":\"ghcr.io/$repo@$digest\"}]}}}}" \
+        && echo "$(date -u +%FT%TZ) deployed $1 $digest"
     }
     trap 'exit 0' TERM INT
-    while :; do check; sleep 60 & wait $!; done
+    while :; do check p5loom main; check mcp mcp; sleep 60 & wait $!; done
 ---
 apiVersion: apps/v1
 kind: Deployment

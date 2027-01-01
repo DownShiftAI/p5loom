@@ -90,19 +90,23 @@ jobs:
           npm audit --json > reports/npm-audit.json || true
           npm sbom --package-lock-only --sbom-format cyclonedx > reports/sbom.cdx.json
           npm audit --audit-level=high
-      - name: the site's image, the Dockerfile and the Kubernetes files
+      - name: both images, their Dockerfiles and the Kubernetes files
         if: always()
         run: |
           docker build -q -f deploy/Dockerfile -t site:scan .
+          docker build -q -f deploy/mcp.Dockerfile -t mcp:scan .
           trivy() { docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/src" -v trivy:/root/.cache -w /src "$TRIVY" "$@"; }
           trivy image --quiet --scanners vuln,secret --format sarif -o reports/trivy-image.sarif site:scan
           trivy image --quiet --scanners vuln,secret --format table -o reports/trivy-image.txt site:scan
           trivy image --quiet --format cyclonedx -o reports/sbom-image.cdx.json site:scan
+          trivy image --quiet --scanners vuln,secret --format table -o reports/trivy-image-mcp.txt mcp:scan
+          trivy image --quiet --format cyclonedx -o reports/sbom-image-mcp.cdx.json mcp:scan
           trivy config --quiet --format sarif -o reports/trivy-config.sarif deploy
           trivy config --quiet --format table -o reports/trivy-config.txt deploy
-          cat reports/trivy-image.txt reports/trivy-config.txt
+          cat reports/trivy-image.txt reports/trivy-image-mcp.txt reports/trivy-config.txt
           # Only problems that have a fix stop a release: the others cannot be acted on yet, and are in the report.
           trivy image --quiet --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 site:scan
+          trivy image --quiet --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 mcp:scan
           trivy config --quiet --severity HIGH,CRITICAL --exit-code 1 deploy
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -137,12 +141,12 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
-      - name: start the site and the MCP server on this throwaway machine
+      - name: start the site and the MCP server, open to all as it is online, on this throwaway machine
         run: |
           mkdir -m 777 reports
           docker build -q -f deploy/Dockerfile -t site:scan .
           docker run -d --name site --read-only --cap-drop ALL --tmpfs /tmp -p 127.0.0.1:8080:8080 site:scan
-          node bin/p5loom-mcp.mjs --http 7340 --rate 100000 --burst 100000 2> reports/mcp-server.log &
+          node bin/p5loom-mcp.mjs --http 7340 --public --rate 100000 --burst 100000 2> reports/mcp-server.log &
           curl -fsS --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8080/healthz
       # -P: a port that is known to be free. ZAP would pick one by chance, and sometimes one in use.
       - name: crawl the site, then attack it

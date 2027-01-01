@@ -71,7 +71,9 @@
     "LICENSE",
     "schema",
     "types",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "site/sketches.mjs",
+    "site/sketches"
   ],
   "engines": {
     "node": ">=20"

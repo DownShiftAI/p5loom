@@ -37,7 +37,9 @@ test("the package ships the library, the CLI, the schema, the types and the styl
     assert.ok(files.includes(must), `missing ${must}`);
   }
   const development = /^(test|site|scripts|deploy|\.github|node_modules|dist)\//;
-  for (const f of files) assert.doesNotMatch(f, development, `development file in the package: ${f}`);
+  // The MCP server hands out the gallery's sketches, so they are the one part of the site that ships.
+  const ships = /^site\/(sketches\.mjs|sketches\/[a-z0-9-]+\.js)$/;
+  for (const f of files.filter((name) => !ships.test(name))) assert.doesNotMatch(f, development, `development file in the package: ${f}`);
 });
 
 test("the CLI is marked executable for Node", () => {

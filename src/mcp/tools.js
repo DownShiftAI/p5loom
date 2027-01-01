@@ -11,9 +11,11 @@ import { CHART_TYPES, SCALE_KINDS, MAX_TABLES, MAX_ROWS, MAX_FIELDS, MAX_LEGEND_
 import { MAX_SPEC_BYTES, MAX_ELEMENTS, MAX_POINTS, MAX_DRAW_OPS } from "../policy.js";
 import { TOKENS, THEMES } from "../theme.js";
 import { CATALOG, exampleText } from "./examples.js";
+import { findSketches, sketchText } from "./sketches.js";
 
 // A reply lists this many problems and counts the rest, so a bad spec cannot make a reply many times its own size.
 const MAX_PROBLEMS = 50;
+const SETUP_PAGE = "https://p5loom.dawnshift.co/docs/mcp.html";
 const firstOf = (problems) => (problems.length > MAX_PROBLEMS ? [...problems.slice(0, MAX_PROBLEMS), `and ${problems.length - MAX_PROBLEMS} more`] : problems);
 
 // Raised for anything the caller can fix. The server reports it as a tool error, so the model can read and retry.
@@ -188,8 +190,11 @@ export const TOOLS = [
     name: "p5loom_render_svg",
     description: "Draw the picture as an SVG document (returned as text). Save it as a .svg file or embed it in a page. Uses the same plan as the browser, so the picture matches.",
     inputSchema: { type: "object", properties: { spec: SPEC_SCHEMA, values: VALUES_SCHEMA }, required: ["spec"] },
-    run: (args) => {
+    run: (args, { maxShapes = MAX_DRAW_OPS } = {}) => {
       const { plan } = planFor(args);
+      if (plan.ops.length > maxShapes) {
+        throw new ToolError(`this picture has ${plan.ops.length} shapes and this server draws at most ${maxShapes}: use fewer, or run p5loom on your own computer (${SETUP_PAGE})`);
+      }
       return { text: renderSvg(plan) };
     },
   },
@@ -211,17 +216,38 @@ export const TOOLS = [
       return { data: JSON.parse(text) };
     },
   },
+  {
+    name: "p5loom_list_sketches",
+    description: "Find p5.js sketches to learn from or start from: physics, fractals, algorithms, mathematics, games and real data, many of them after Coding Train challenges. Returns ids, titles and a line on each.",
+    inputSchema: { type: "object", properties: { search: { type: "string", description: "Words to look for, for example \"climate\" or \"sort\". Omit to list every sketch." } } },
+    run: (args) => {
+      const search = args?.search ?? "";
+      if (typeof search !== "string" || search.length > 100) throw new ToolError("search: text of at most 100 characters");
+      return { data: findSketches(search) };
+    },
+  },
+  {
+    name: "p5loom_get_sketch",
+    description: "The whole p5.js code of one sketch, with a link to see it run and credit for the idea. The code is for the user to run; this server does not run it.",
+    inputSchema: { type: "object", properties: { id: { type: "string", description: "An id from p5loom_list_sketches, for example climate-spiral." } }, required: ["id"] },
+    run: (args) => {
+      const text = sketchText(args?.id);
+      if (!text) throw new ToolError("no sketch with that id; find one with p5loom_list_sketches");
+      return { text };
+    },
+  },
 ];
 
 const BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));
 
 // The MCP result for a tool call. Unknown names are a protocol error (thrown); failures in a known tool are reported
 // inside the result with isError, so the model sees what to fix.
-export function callTool(name, args) {
+// limits: { maxShapes }, for a server that draws for strangers.
+export function callTool(name, args, limits) {
   const tool = BY_NAME.get(name);
   if (!tool) throw new RangeError(`unknown tool "${name}"`);
   try {
-    const out = tool.run(args ?? {});
+    const out = tool.run(args ?? {}, limits);
     const text = out.text ?? JSON.stringify(out.data, null, 2);
     return { content: [{ type: "text", text }] };
   } catch (e) {
@@ -232,5 +258,6 @@ export function callTool(name, args) {
 }
 
 export function toolList() {
-  return TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
+  // Every tool only reads, so an app need not ask its user before each call.
+  return TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema, annotations: { readOnlyHint: true, openWorldHint: false } }));
 }
