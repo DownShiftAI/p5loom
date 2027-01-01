@@ -144,15 +144,16 @@ jobs:
           docker run -d --name site --read-only --cap-drop ALL --tmpfs /tmp -p 127.0.0.1:8080:8080 site:scan
           node bin/p5loom-mcp.mjs --http 7340 --rate 100000 --burst 100000 2> reports/mcp-server.log &
           curl -fsS --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8080/healthz
+      # -P: a port that is known to be free. ZAP would pick one by chance, and sometimes one in use.
       - name: crawl the site, then attack it
         run: |
           docker run --rm --network host -v "$PWD/reports:/zap/wrk" -v "$PWD/.github/zap-rules.tsv:/zap/wrk/rules.tsv:ro" "$ZAP" \
-            zap-full-scan.py -t http://127.0.0.1:8080 -c rules.tsv -m 2 -I -z "-config scanner.maxScanDurationInMins=12 -config scanner.threadPerHost=8" -r zap-site.html -w zap-site.md -J zap-site.json
+            zap-full-scan.py -P 18090 -t http://127.0.0.1:8080 -c rules.tsv -m 2 -I -z "-config scanner.maxScanDurationInMins=12 -config scanner.threadPerHost=8" -r zap-site.html -w zap-site.md -J zap-site.json
       - name: attack the MCP server
         if: always()
         run: |
           docker run --rm --network host -v "$PWD/reports:/zap/wrk" -v "$PWD/.github/mcp-openapi.json:/zap/wrk/api.json:ro" -v "$PWD/.github/zap-rules.tsv:/zap/wrk/rules.tsv:ro" "$ZAP" \
-            zap-api-scan.py -t api.json -f openapi -c rules.tsv -I -z "-config scanner.maxScanDurationInMins=5" -r zap-mcp.html -w zap-mcp.md -J zap-mcp.json
+            zap-api-scan.py -P 18090 -t api.json -f openapi -c rules.tsv -I -z "-config scanner.maxScanDurationInMins=5" -r zap-mcp.html -w zap-mcp.md -J zap-mcp.json
           curl -fsS -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"ping"}' http://127.0.0.1:7340/mcp
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

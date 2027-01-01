@@ -31,6 +31,7 @@ Reviewed: the library, the MCP server, the website, the Docker and Kubernetes fi
 - **No `Cross-Origin-Embedder-Policy`** (ZAP 90004). It protects features this site does not use, and would stop the sketch frames.
 - **"Bypassing 403"** (ZAP 40038). The pages under `/docs/` are public; only the list of files in that folder is refused.
 - **The cluster's outer container is privileged**, which k3s needs. Someone who broke out of the site's container and then out of the cluster would reach the server. The site's container runs without root, with no capabilities and a read-only disk.
+- **`scripts/fetch-fonts.mjs` writes files it downloads** (CodeQL, two notes). The maintainer runs it by hand, and it takes only font files from Google's font server.
 - **A sketch can use the processor without limit.** See "What p5loom promises" in [SECURITY.md](../SECURITY.md).
 
 ## Scans
