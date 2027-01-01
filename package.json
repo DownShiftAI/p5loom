@@ -1,6 +1,7 @@
 {
   "name": "p5loom",
   "version": "0.1.0",
+  "mcpName": "io.github.DownShiftAI/p5loom",
   "description": "Spec-first, themed, accessible p5.js visualisations: controls, charts, SVG output, code mode, React and Vue wrappers, and an MCP server.",
   "keywords": [
     "p5",
@@ -12,7 +13,13 @@
     "json-spec",
     "mcp",
     "model-context-protocol",
-    "svg"
+    "svg",
+    "charts",
+    "data-visualization",
+    "creative-coding",
+    "mcp-server",
+    "ai",
+    "llm"
   ],
   "homepage": "https://p5loom.dawnshift.co",
   "license": "MIT",
@@ -80,8 +87,7 @@
     "posters": "node scripts/make-posters.mjs"
   },
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   },
   "devDependencies": {
     "ajv": "^8.20.0",
@@ -92,7 +98,6 @@
     "react-dom": "^19.3.1",
     "vue": "^3.5.45"
   },
-  "private": true,
   "repository": {
     "type": "git",
     "url": "git+https://github.com/DownShiftAI/p5loom.git"

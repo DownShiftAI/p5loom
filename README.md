@@ -2,6 +2,22 @@
 
 **Describe a picture as data. p5loom draws it.**
 
+[![tests](https://github.com/DownShiftAI/p5loom/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DownShiftAI/p5loom/actions/workflows/ci.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+[![A sentence about hot chai, warm water and cold lassi becomes a line chart, and a slider lets time pass](https://raw.githubusercontent.com/DownShiftAI/p5loom/main/docs/images/p5loom.gif)](https://p5loom.dawnshift.co)
+
+Ask your AI app for a chart. In Claude Code, one line adds p5loom (on Windows, put `cmd /c` before `npx`):
+
+```sh
+claude mcp add p5loom -- npx -y github:DownShiftAI/p5loom
+```
+
+Or [try it in the playground](https://p5loom.dawnshift.co/playground.html), with nothing to install.
+
+## Why not let the model write chart code?
+
+Because then you run code you have not read. A p5loom spec can't contain code, so the worst a wrong one can do is draw a wrong picture, and the validator lists what is wrong so the model can fix it.
+
 p5loom turns a small JSON spec into a [p5.js](https://p5js.org) visualisation. The spec is data, not code, so it can be stored, diffed, shared in a link, written by a model, and checked before anything draws. Every picture is reproducible from its seed, uses theme tokens so light and dark both work, and ships with a text description for screen readers.
 
 - **Docs and playground:** https://p5loom.dawnshift.co
@@ -195,7 +211,7 @@ Requires Node.js 20 or later. Browser tests need Google Chrome (set `CHROME_PATH
 
 ```sh
 npm install
-npm test                 # unit and security tests (224)
+npm test                 # unit and security tests (227)
 npm run docs             # build the site into dist/
 npm run test:docs        # site build, links, policy and example checks
 npm run serve            # serve dist/ on http://127.0.0.1:4173 with the production policy
@@ -211,7 +227,7 @@ Visual baselines are recorded on Windows. Font rendering differs between systems
 
 ## Contributing
 
-Issues and pull requests are welcome. Before opening a pull request, run `npm test`, `npm run test:docs` and `npm run e2e:docs`. Keep the library free of runtime dependencies, and keep the spec format backwards compatible within version 1: additions are fine, changed meanings are not.
+Issues and pull requests are welcome, and [CONTRIBUTING.md](CONTRIBUTING.md) lists good first ones. Before opening a pull request, run `npm test`, `npm run test:docs` and `npm run e2e:docs`. Keep the library free of runtime dependencies, and keep the spec format backwards compatible within version 1: additions are fine, changed meanings are not.
 
 ## Security
 

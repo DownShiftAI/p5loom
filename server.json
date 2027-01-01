@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.DownShiftAI/p5loom",
+  "title": "p5loom",
+  "description": "Charts and pictures from a plain JSON description: checked before drawing, with text descriptions.",
+  "websiteUrl": "https://p5loom.dawnshift.co",
+  "repository": { "url": "https://github.com/DownShiftAI/p5loom", "source": "github" },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "p5loom",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}

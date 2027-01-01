@@ -1,0 +1,11 @@
+name: An idea
+description: A chart type, an example, an AI app to support, or anything else
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes: { label: What are you trying to make, description: The picture or the job comes first. How to build it can come later. }
+    validations: { required: true }
+  - type: textarea
+    id: today
+    attributes: { label: How do you do it today }

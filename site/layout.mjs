@@ -77,7 +77,9 @@ ${html}
   <meta property="og:title" content="${esc(pageTitle)}">
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="${esc(canonical)}">${image ? `\n  <meta property="og:image" content="${esc(canonicalBase + image)}">` : ""}
+  <meta property="og:url" content="${esc(canonical)}">
+  <meta property="og:image" content="${esc(canonicalBase + (image ?? "/assets/social.png"))}">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="${LIGHT.ground}" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="${DARK.ground}" media="(prefers-color-scheme: dark)">
   <link rel="preload" href="/assets/fonts/anek-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>

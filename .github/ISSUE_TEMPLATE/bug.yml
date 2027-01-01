@@ -1,0 +1,15 @@
+name: Something is wrong
+description: A picture is wrong, something crashes, or the docs are mistaken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: "What did you expect, and what did you get? A screenshot helps." }
+    validations: { required: true }
+  - type: textarea
+    id: spec
+    attributes: { label: The spec or sketch, description: "The smallest one that shows the problem. A playground link works too.", render: json }
+  - type: input
+    id: where
+    attributes: { label: Where you use it, placeholder: "p5loom 0.2.0, Chrome 149, React; or Claude Desktop on Windows" }
+    validations: { required: true }
