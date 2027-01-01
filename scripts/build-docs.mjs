@@ -21,6 +21,9 @@ import { PAGES, NOT_FOUND, SECTIONS, DOC_GROUPS } from "../site/content.mjs";
 import { EXAMPLES } from "../site/examples.mjs";
 import { renderPage, SITE, WEAVE } from "../site/layout.mjs";
 import { assertSketch, sketchFrameDocument } from "../src/sketch.js";
+import { SKETCHES, SKETCH_SOURCE } from "../site/sketches.mjs";
+import { SKETCH_PAGES } from "../site/sketch-pages.mjs";
+import { llmsTxt, llmsFullTxt } from "../site/llms.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -71,7 +74,7 @@ export function buildSite({ out }) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
 
-  const pages = [...PAGES, NOT_FOUND];
+  const pages = [...PAGES, ...SKETCH_PAGES, NOT_FOUND];
   for (const page of pages) {
     const html = renderPage({
       title: page.title,
@@ -82,6 +85,8 @@ export function buildSite({ out }) {
       groups: DOC_GROUPS,
       demos: Boolean(page.demos),
       modules: page.modules ?? [],
+      wide: Boolean(page.wide),
+      image: page.image,
     });
     const rel = page.path === "/" ? "index.html" : page.path.replace(/^\//, "");
     write(out, rel, html);
@@ -96,19 +101,19 @@ export function buildSite({ out }) {
       copyFileSync(join(ASSET_DIR, "fonts", f), join(out, "assets", "fonts", f));
     }
   }
+  for (const [folder, kind] of [["vendor", ""], ["posters", ".webp"]]) {
+    mkdirSync(join(out, "assets", folder), { recursive: true });
+    for (const f of listFiles(join(ASSET_DIR, folder), (n) => n.endsWith(kind))) copyFileSync(join(ASSET_DIR, folder, f), join(out, "assets", folder, f));
+  }
   write(out, "assets/icon.svg", ICON);
 
   // Code mode: each sketch file gets a frame page beside it. The frame loads p5 and the sketch from this origin, so
   // no inline script is needed and the site's policy stays strict.
   write(out, "sketches/frame.css", readFileSync(join(ASSET_DIR, "frame.css"), "utf8"));
-  if (existsSync(SKETCH_DIR)) {
-    for (const f of listFiles(SKETCH_DIR, (n) => n.endsWith(".js"))) {
-      const name = f.replace(/\.js$/, "");
-      const code = readFileSync(join(SKETCH_DIR, f), "utf8");
-      assertSketch(code);
-      write(out, `sketches/${name}/sketch.js`, code);
-      write(out, `sketches/${name}/index.html`, sketchFrameDocument({ title: name, scriptUrl: `/sketches/${name}/sketch.js`, theme: "dark" }));
-    }
+  const own = listFiles(SKETCH_DIR, (n) => n.endsWith(".js")).map((f) => ({ id: f.replace(/\.js$/, ""), title: f.replace(/\.js$/, ""), source: readFileSync(join(SKETCH_DIR, f), "utf8") }));
+  for (const { id, title, source } of [...own, ...SKETCHES]) {
+    write(out, `sketches/${id}/sketch.js`, assertSketch(source));
+    write(out, `sketches/${id}/index.html`, sketchFrameDocument({ title, scriptUrl: `/sketches/${id}/sketch.js`, theme: "dark" }));
   }
 
   // The library, as shipped. Every file in src/ is copied flat so its relative imports still resolve.
@@ -139,6 +144,9 @@ export function buildSite({ out }) {
       .map((u) => `  <url><loc>${u}</loc></url>`)
       .join("\n")}\n</urlset>\n`,
   );
+  // What an AI app reads to learn p5loom: a short guide, and the same with the whole reference (https://llmstxt.org).
+  write(out, "llms.txt", llmsTxt());
+  write(out, "llms-full.txt", llmsFullTxt());
   write(out, "robots.txt", `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 
   return { pages: pages.map((p) => p.path), out };
@@ -174,6 +182,7 @@ export function checkSite(out) {
   const problems = [];
   const files = htmlFiles(out);
   const idsByFile = new Map();
+  const known = new Map(); // link -> file: the same links are on every page
   for (const f of files) idsByFile.set(f, new Set([...readFileSync(f, "utf8").matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])));
 
   for (const file of files) {
@@ -208,7 +217,8 @@ export function checkSite(out) {
       const urlPath = pathPart.split("?")[0];
       let targetFile = file;
       if (urlPath) {
-        targetFile = fileFor(out, urlPath);
+        if (!known.has(urlPath)) known.set(urlPath, fileFor(out, urlPath));
+        targetFile = known.get(urlPath);
         if (!targetFile) {
           problems.push(`${rel}: broken link ${target}`);
           continue;
@@ -249,6 +259,11 @@ export function checkSite(out) {
   for (const f of listFiles(EXAMPLE_DIR, (n) => n.endsWith(".json") && n !== "catalog.json")) {
     const id = f.replace(/\.json$/, "");
     if (!EXAMPLES.some((e) => e.id === id)) problems.push(`example file ${f} is not listed in site/examples.mjs`);
+  }
+
+  // Sketches: every file is in the gallery.
+  for (const f of listFiles(SKETCH_SOURCE, (n) => n.endsWith(".js"))) {
+    if (!SKETCHES.some((s) => `${s.id}.js` === f)) problems.push(`sketch file ${f} is not listed in site/sketches.mjs`);
   }
 
   // Sitemap lists only real pages and never the 404.

@@ -36,14 +36,14 @@ function withIds(body) {
   return { html: html.replaceAll("<table>", '<div class="table"><table>').replaceAll("</table>", "</table></div>"), toc };
 }
 
-export function renderPage({ title, description, path, body, sections, groups = [], demos = false, modules = [], canonicalBase = SITE }) {
+export function renderPage({ title, description, path, body, sections, groups = [], demos = false, modules = [], wide = false, image, canonicalBase = SITE }) {
   const pageTitle = path === "/" ? "p5loom: describe a picture, then move it" : `${title} · p5loom`;
   const canonical = `${canonicalBase}${path}`;
   const extra = modules.map((m) => `  <script type="module" src="${esc(m)}"></script>\n`).join("");
   const reading = groups.flatMap((g) => g.pages);
   const at = reading.findIndex((d) => d.href === path);
   // Which link in the header is lit: the page itself, or Docs for any docs page the header does not name.
-  const lit = sections.some((s) => s.href === path) ? path : at >= 0 ? "/docs/getting-started.html" : path;
+  const lit = sections.some((s) => s.href === path) ? path : path.startsWith("/sketch/") || wide ? "/docs/examples.html" : at >= 0 ? "/docs/getting-started.html" : path;
   const nav = sections
     .map((s) => (s.href === lit ? `<a href="${s.href}" aria-current="${s.href === path ? "page" : "true"}">${esc(s.label)}</a>` : link(s, path)))
     .join("\n        ");
@@ -52,7 +52,7 @@ export function renderPage({ title, description, path, body, sections, groups = 
   if (at >= 0) {
     const { html, toc } = withIds(body);
     const [prev, next] = [reading[at - 1], reading[at + 1]];
-    main = `  <div class="wrap docs">
+    main = `  <div class="wrap docs${wide ? " wide" : ""}">
     <nav class="subnav" aria-label="Documentation">
         ${groupsHtml(groups, path)}
     </nav>
@@ -63,7 +63,7 @@ ${html}
         ${next ? `<a href="${next.href}" rel="next"><span>Next</span> ${esc(next.label)}</a>` : ""}
       </nav>
     </main>
-    ${toc.length > 2 ? `<nav class="toc" aria-label="On this page"><p>On this page</p>${toc.map((t) => `<a href="#${t.id}">${t.text}</a>`).join("")}</nav>` : ""}
+    ${toc.length > 2 && !wide ? `<nav class="toc" aria-label="On this page"><p>On this page</p>${toc.map((t) => `<a href="#${t.id}">${t.text}</a>`).join("")}</nav>` : ""}
   </div>`;
   }
 
@@ -78,7 +78,7 @@ ${html}
   <meta property="og:title" content="${esc(pageTitle)}">
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="${esc(canonical)}">
+  <meta property="og:url" content="${esc(canonical)}">${image ? `\n  <meta property="og:image" content="${esc(canonicalBase + image)}">` : ""}
   <meta name="theme-color" content="${LIGHT.ground}" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="${DARK.ground}" media="(prefers-color-scheme: dark)">
   <link rel="preload" href="/assets/fonts/anek-latin-400-700.woff2" as="font" type="font/woff2" crossorigin>
@@ -88,7 +88,7 @@ ${html}
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
   <script src="/assets/theme-choice.js"></script>
-${demos ? `  <script defer src="${P5_URL}"></script>\n` : ""}  <script type="module" src="/assets/site.js"></script>
+${/data-motion|<pre/.test(main) ? `  <script type="module" src="/assets/motion.js"></script>\n` : ""}${demos ? `  <script defer src="${P5_URL}"></script>\n` : ""}  <script type="module" src="/assets/site.js"></script>
 ${extra}</head>
 <body>
   <a class="skip" href="#main">Skip to content</a>

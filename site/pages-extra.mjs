@@ -7,9 +7,11 @@ import { listResources } from "../src/mcp/resources.js";
 import { CONTROL_TYPES, MAX_CONTROLS } from "../src/controls.js";
 import { CHART_TYPES, MAX_TABLES, MAX_ROWS } from "../src/chart.js";
 import { SKETCH_MAX_BYTES } from "../src/sketch.js";
+import { code } from "./highlight.mjs";
+import { conversation, numbersToHeights, sandbox } from "./motion.mjs";
+import { APPS, ASK_AI, PLUGIN, RUN } from "./setup.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const code = (text) => `<pre class="code"><code>${esc(text.replace(/^\n/, "").replace(/\n\s*$/, ""))}</code></pre>`;
 // A demo with a share key brings its own Theme control, so it does not follow the page.
 const demo = (id, caption, share) =>
   `<figure class="demo"><div class="demo-stage" data-demo="${id}" data-fit${share ? ` data-share="${share}"` : " data-follow-theme"} role="group" aria-label="${esc(caption)}"></div><figcaption>${esc(caption)}</figcaption></figure>`;
@@ -46,25 +48,14 @@ const barSpec = `{
   ]
 }`;
 
-const claudeDesktop = `{
-  "mcpServers": {
-    "p5loom": {
-      "command": "node",
-      "args": ["/path/to/p5loom/bin/p5loom-mcp.mjs"]
-    }
-  }
-}`;
-
-const claudeCode = `claude mcp add p5loom -- node /path/to/p5loom/bin/p5loom-mcp.mjs`;
-
-const httpOpen = `node /path/to/p5loom/bin/p5loom-mcp.mjs --http 7340
+const httpOpen = `${RUN} --http 7340
 # open: no token, 127.0.0.1 only. Point a local client at http://127.0.0.1:7340/mcp`;
 
-const httpToken = `export P5LOOM_MCP_TOKEN="$(node /path/to/p5loom/bin/p5loom-mcp.mjs --new-token)"
-node /path/to/p5loom/bin/p5loom-mcp.mjs --http 7340 --host 0.0.0.0
+const httpToken = `export P5LOOM_MCP_TOKEN="$(${RUN} --new-token)"
+${RUN} --http 7340 --host 0.0.0.0
 # every request now needs: Authorization: Bearer <that token>`;
 
-const multiToken = `P5LOOM_MCP_TOKENS="ci=<token-a>,laptop=<token-b>" node bin/p5loom-mcp.mjs --http 7340 --host 0.0.0.0 --rate 60 --burst 10`;
+const multiToken = `P5LOOM_MCP_TOKENS="ci=<token-a>,laptop=<token-b>" ${RUN} --http 7340 --host 0.0.0.0 --rate 60 --burst 10`;
 
 const reactSample = `import React from "react";
 import { p5LoomComponent } from "p5loom/react";
@@ -178,6 +169,8 @@ export const CHARTS_PAGE = {
 <h1>Charts</h1>
 <p class="lede">A chart is described by its numbers and the names of its fields. The library works out the scales, the ticks and the positions, so a chart is a table and a few elements that read from it, not a list of hand-placed coordinates.</p>
 
+${numbersToHeights}
+
 <h2>Bars from a table</h2>
 <p class="sub">Zero baseline by default.</p>
 ${demo("bar-chart", "Six months of revenue, drawn as bars on a band x axis and a linear y axis from zero.")}
@@ -271,11 +264,14 @@ export const CODE_MODE_PAGE = {
 </figure>
 ${code(sketchSample)}
 
+<p>There are many more in the <a href="/docs/coding-train.html">Coding Train challenges</a> and <a href="/docs/mathematics.html">mathematics</a>.</p>
+
 <h2>What the frame cannot do</h2>
+${sandbox}
 <ul>
   <li>It has an opaque origin: <code>sandbox="allow-scripts"</code> and nothing else. It cannot read the host page, its cookies or storage.</li>
   <li>It makes no network requests (<code>connect-src 'none'</code>), opens no popups, and submits no forms.</li>
-  <li>Its one inline script carries a per-frame nonce. Scripts come only from the pinned p5.js build.</li>
+  <li>Scripts come only from the pinned p5.js build and from the sketch's own file.</li>
   <li>The text <code>&lt;/script</code> is refused in the sketch, so the sketch cannot end its own script early.</li>
   <li>The sketch is limited to ${Math.round(SKETCH_MAX_BYTES / 1024)} KB.</li>
 </ul>
@@ -293,19 +289,29 @@ export const MCP_PAGE = {
   body: `
 <h1>Connect an AI app</h1>
 <p class="lede">Add p5loom to Claude, Cursor, VS Code or any other app that supports MCP, the Model Context Protocol. Then ask for a picture in plain words.</p>
-<p>The app can check a spec, see what it draws, change its controls, and get the picture back as SVG. The server also gives it the spec reference, the JSON Schema, the examples and ${PROMPTS.length} prompts for common tasks. It has no dependencies.</p>
+${conversation}
 
-<h2>Get the code first</h2>
-<p>p5loom is not on npm yet, so download it with Git. You need Node.js 20 or later. Use the folder it makes in place of <code>/path/to/p5loom</code> below.</p>
-${code("git clone https://github.com/DownShiftAI/p5loom.git")}
+<h2>Let your AI app do it</h2>
+<p>If your app can read web pages and change files, paste this. The page it reads is <a href="/llms.txt">a short guide written for AI apps</a>.</p>
+${code(ASK_AI, "text")}
 
-<h2>Connect from your computer</h2>
-<p class="sub">Standard input and output.</p>
-<p>Desktop and IDE clients run the server as a process. It is trusted as the user who starts it, so no token is needed. For Claude Desktop, edit <code>claude_desktop_config.json</code>:</p>
-${code(claudeDesktop)}
-<p>For Claude Code:</p>
-${code(claudeCode)}
-<p>Cursor, VS Code and other clients take the same command and arguments in their own MCP settings.</p>
+<h2>Or set it up yourself</h2>
+<p>You need <a href="https://nodejs.org">Node.js</a> 20 or later and <a href="https://git-scm.com">Git</a>. Find your app, copy, and paste. There is nothing else to download and no account to make. The first start takes a little longer, because it fetches the code.</p>
+<p>${APPS.map((a) => `<a href="#${a.id}">${a.name}</a>`).join(", ")}</p>
+${APPS.map((a) => `<h3 id="${a.id}">${a.name}</h3>
+<p>${a.where}</p>
+${code(a.sample, a.lang)}`).join("\n")}
+<p>If the file already lists other servers, add <code>p5loom</code> beside them. Any other app that supports MCP takes the same command and arguments.</p>
+
+<h3 id="claude-code-plugin">Claude Code plugin</h3>
+<p>The plugin adds the server and a skill that teaches Claude to make clear charts. Use it in place of the command above. It needs Claude Code 2.1.275 or later. Type this inside Claude Code:</p>
+${code(PLUGIN, "sh")}
+
+<h2>Check that it works</h2>
+<p>Restart the app and ask: “Use p5loom to chart 120, 180 and 150 for January, February and March.” You should get a picture with three bars.</p>
+
+<h2>What the app can do</h2>
+<p>It can check a spec, see what it draws, change its controls, and get the picture back as SVG. The server also gives it the spec reference, the JSON Schema, the examples and ${PROMPTS.length} prompts for common tasks. It runs as you, on your computer, so it needs no token.</p>
 
 <h2>Over HTTP, open</h2>
 <p class="sub">No token, this computer only.</p>

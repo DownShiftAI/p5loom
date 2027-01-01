@@ -1,0 +1,16 @@
+{
+  "name": "p5loom",
+  "description": "Charts and pictures from a plain JSON description, with sliders, themes and text descriptions. Adds the p5loom tools and a skill for making clear charts.",
+  "version": "0.1.0",
+  "author": { "name": "Dawnshift" },
+  "homepage": "https://p5loom.dawnshift.co",
+  "repository": "https://github.com/DownShiftAI/p5loom",
+  "license": "MIT",
+  "keywords": ["charts", "p5js", "visualization", "mcp"],
+  "mcpServers": {
+    "p5loom": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/p5loom-mcp.mjs"]
+    }
+  }
+}

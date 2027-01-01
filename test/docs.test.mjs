@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,31 +18,27 @@ function freshSite() {
   return out;
 }
 
+// One build for the tests that only read it. A test that changes a file makes its own with freshSite().
+const built = freshSite();
+after(() => rmSync(built, { recursive: true, force: true }));
+
 test("the built site passes every check", () => {
-  const out = freshSite();
-  try {
-    const result = checkSite(out);
-    assert.deepEqual(result.problems, []);
-    assert.equal(result.ok, true);
-  } finally {
-    rmSync(out, { recursive: true, force: true });
-  }
+  const out = built;
+  const result = checkSite(out);
+  assert.deepEqual(result.problems, []);
+  assert.equal(result.ok, true);
 });
 
 test("the home page is the overview, with live pictures that can be moved and the main sections", () => {
-  const out = freshSite();
-  try {
-    const home = readFileSync(join(out, "index.html"), "utf8");
-    assert.match(home, /<h1 id="hero-title">Describe a picture\. <span>Then move it\.<\/span><\/h1>/);
-    for (const id of ["cooling-drinks", "eclipse", "square-wave"]) {
-      assert.match(home, new RegExp(`data-demo="${id}" data-follow-theme`));
-      assert.ok(JSON.parse(readFileSync(join(out, "examples", `${id}.json`), "utf8")).controls.length, `${id} has something to move`);
-    }
-    assert.match(home, /data-demo="hello-circle"/);
-    for (const s of SECTIONS) assert.ok(home.includes(`href="${s.href}"`), `nav links ${s.href}`);
-  } finally {
-    rmSync(out, { recursive: true, force: true });
+  const out = built;
+  const home = readFileSync(join(out, "index.html"), "utf8");
+  assert.match(home, /<h1 id="hero-title">Describe a picture\. <span>Then move it\.<\/span><\/h1>/);
+  for (const id of ["cooling-drinks", "eclipse", "square-wave"]) {
+    assert.match(home, new RegExp(`data-demo="${id}" data-follow-theme`));
+    assert.ok(JSON.parse(readFileSync(join(out, "examples", `${id}.json`), "utf8")).controls.length, `${id} has something to move`);
   }
+  assert.match(home, /data-demo="hello-circle"/);
+  for (const s of SECTIONS) assert.ok(home.includes(`href="${s.href}"`), `nav links ${s.href}`);
 });
 
 test("the docs links name every docs page once, and mark the current one", () => {
@@ -50,14 +46,10 @@ test("the docs links name every docs page once, and mark the current one", () =>
   assert.equal(new Set(listed).size, listed.length, "a page is listed twice");
   const docs = PAGES.map((p) => p.path).filter((p) => p.startsWith("/docs/") && p !== "/docs/examples.html");
   assert.deepEqual([...listed].sort(), docs.sort());
-  const out = freshSite();
-  try {
-    for (const path of docs) {
-      const side = /<nav class="subnav"[\s\S]*?<\/nav>/.exec(readFileSync(join(out, path), "utf8"))[0];
-      assert.deepEqual([...side.matchAll(/href="([^"]+)" aria-current="page"/g)].map((m) => m[1]), [path]);
-    }
-  } finally {
-    rmSync(out, { recursive: true, force: true });
+  const out = built;
+  for (const path of docs) {
+    const side = /<nav class="subnav"[\s\S]*?<\/nav>/.exec(readFileSync(join(out, path), "utf8"))[0];
+    assert.deepEqual([...side.matchAll(/href="([^"]+)" aria-current="page"/g)].map((m) => m[1]), [path]);
   }
 });
 
@@ -102,14 +94,10 @@ test("the playground says where a mistake is and how to fix it", () => {
 });
 
 test("tidy text is the same spec for every example", () => {
-  const out = freshSite();
-  try {
-    for (const { id } of EXAMPLES) {
-      const spec = JSON.parse(readFileSync(join(out, "examples", `${id}.json`), "utf8"));
-      assert.deepEqual(JSON.parse(tidy(spec)), spec, id);
-    }
-  } finally {
-    rmSync(out, { recursive: true, force: true });
+  const out = built;
+  for (const { id } of EXAMPLES) {
+    const spec = JSON.parse(readFileSync(join(out, "examples", `${id}.json`), "utf8"));
+    assert.deepEqual(JSON.parse(tidy(spec)), spec, id);
   }
 });
 
@@ -124,25 +112,17 @@ test("every page declares a title and a description, and the 404 page is defined
 test("every example is listed once, has a file, and validates", () => {
   const ids = EXAMPLES.map((e) => e.id);
   assert.equal(new Set(ids).size, ids.length, "duplicate example id");
-  const out = freshSite();
-  try {
-    const index = JSON.parse(readFileSync(join(out, "examples", "index.json"), "utf8"));
-    assert.deepEqual(index.map((e) => e.id), ids);
-  } finally {
-    rmSync(out, { recursive: true, force: true });
-  }
+  const out = built;
+  const index = JSON.parse(readFileSync(join(out, "examples", "index.json"), "utf8"));
+  assert.deepEqual(index.map((e) => e.id), ids);
 });
 
 test("the playground page loads the playground module and p5 is not inline", () => {
-  const out = freshSite();
-  try {
-    const pg = readFileSync(join(out, "playground.html"), "utf8");
-    assert.match(pg, /<script type="module" src="\/assets\/playground\.js"><\/script>/);
-    assert.match(pg, /<textarea id="pg-spec"/);
-    assert.doesNotMatch(pg, /<script>[^<]/);
-  } finally {
-    rmSync(out, { recursive: true, force: true });
-  }
+  const out = built;
+  const pg = readFileSync(join(out, "playground.html"), "utf8");
+  assert.match(pg, /<script type="module" src="\/assets\/playground\.js"><\/script>/);
+  assert.match(pg, /<textarea id="pg-spec"/);
+  assert.doesNotMatch(pg, /<script>[^<]/);
 });
 
 test("the check catches a broken link, an inline script and an inline style", () => {

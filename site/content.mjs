@@ -9,11 +9,13 @@ import { CHART_TYPES, MAX_TABLES } from "../src/chart.js";
 import { ELEMENT_TYPES, SPEC_VERSION } from "../src/spec.js";
 import { EXAMPLES } from "./examples.mjs";
 import { HOME } from "./home.mjs";
+import { code } from "./highlight.mjs";
+import { GALLERY_PAGES } from "./sketch-pages.mjs";
+import { sameSeed, specToPicture } from "./motion.mjs";
+import { INSTALL } from "./setup.mjs";
 import { CONTROLS_PAGE, MCP_PAGE, CHARTS_PAGE, INTEGRATIONS_PAGE, CODE_MODE_PAGE } from "./pages-extra.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-// Code blocks are escaped once here, so samples can show angle brackets and ampersands safely.
-const code = (text) => `<pre class="code"><code>${esc(text.replace(/^\n/, "").replace(/\n\s*$/, ""))}</code></pre>`;
 // Swatch classes (sw-light-bg and so on) are generated from the theme table in the build, so no inline styles are needed.
 const swatch = (t, k) => `<span class="sw sw-${t}-${k}" aria-hidden="true"></span>`;
 const ratio = (a, b) => contrast(THEMES[a][b[0]], THEMES[a][b[1]]).toFixed(2);
@@ -46,6 +48,13 @@ export const DOC_GROUPS = [
       { href: "/docs/controls.html", label: "Controls" },
       { href: "/docs/themes.html", label: "Themes and contrast" },
       { href: "/docs/accessibility.html", label: "Accessibility" },
+    ],
+  },
+  {
+    label: "See what is possible",
+    pages: [
+      { href: "/docs/coding-train.html", label: "Coding Train challenges" },
+      { href: "/docs/mathematics.html", label: "Mathematics" },
     ],
   },
   {
@@ -100,6 +109,7 @@ export const PAGES = [
   INTEGRATIONS_PAGE,
   CODE_MODE_PAGE,
   MCP_PAGE,
+  ...GALLERY_PAGES,
   {
     path: "/docs/getting-started.html",
     title: "Getting started",
@@ -108,17 +118,20 @@ export const PAGES = [
     body: `
 <h1>Getting started</h1>
 <p class="lede">You need a page with p5.js and one module from p5loom. There is no build step.</p>
+${specToPicture}
 
 <h2>1. Load p5.js</h2>
 <p>p5loom uses the p5 constructor you give it, so load p5.js first. The site uses the 1.11.3 build from cdnjs:</p>
 ${code(`<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.3/p5.min.js"></script>`)}
 
 <h2>2. Get the library</h2>
-<p>The package is not yet on npm. Until it is, copy the <code>src/</code> folder of the repository next to your page, or use the copy this site serves at <code>/lib/</code>:</p>
+<p>The package is not on npm yet, so install it from GitHub:</p>
+${code(INSTALL)}
+<p>Or, with no tools at all, copy the <code>src/</code> folder of the repository next to your page. This site serves that folder at <code>/lib/</code>:</p>
 ${code(`<script type="module">
   import { mount, validateSpec } from "/lib/index.js";
 </script>`)}
-<p>Once published, the import becomes <code>import { mount } from "p5loom"</code>. Nothing else changes.</p>
+<p>If you installed it, write <code>import { mount } from "p5loom"</code> and let your bundler find it. Nothing else changes.</p>
 
 <h2>3. Write a spec</h2>
 <p>A spec is a JSON object. This one draws a circle in the accent colour:</p>
@@ -251,6 +264,7 @@ ${demo("scatter-trend", "scatter with a trend line in muted ink.")}
 
 <h2>random-dots</h2>
 <p>A number of dots placed by the spec's seed. Positions and radii come from the seeded generator, so they are the same every time the seed is the same. Changing the seed moves the dots and nothing else.</p>
+${sameSeed}
 <table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody>
   <tr><td><code>count</code></td><td>Integer 1 to ${MAX_POINTS.toLocaleString("en-GB")}.</td></tr>
   <tr><td><code>radius</code></td><td><code>[min, max]</code> in pixels, each 0 to 100. Default <code>[1, 3]</code>.</td></tr>
@@ -320,7 +334,7 @@ ${demo("random-field", "random-dots: 900 dots from seed 2024.")}
   <li><strong>Visible-to-screen-readers caption.</strong> The same description is also placed in a <code>figcaption</code> that is hidden from sight but read by assistive technology, so readers that skip images still get it.</li>
   <li><strong>Counts, not claims.</strong> The description says what is drawn. It does not say what it means. Describing the meaning of data is your job, because only you know what the data is.</li>
   <li><strong>Contrast.</strong> Body text is held to 4.5:1 and graphics to 3:1 in both themes. See <a href="/docs/themes.html">the measured ratios</a>.</li>
-  <li><strong>Motion.</strong> Pictures are drawn once. Nothing animates, so there is nothing to pause for reduced-motion users. The site's home page has one short opening, and the reduced-motion setting turns it off.</li>
+  <li><strong>Motion.</strong> Pictures are drawn once. Nothing animates, so there is nothing to pause for reduced-motion users. The site itself has a short opening on the home page, a few explaining pictures, and sketches that run. With the reduced-motion setting none of them starts until you press its button.</li>
   <li><strong>Resolution.</strong> The canvas is drawn at up to 2x device pixel density, so lines stay sharp on high-density screens without costing a 4x canvas.</li>
 </ul>
 
@@ -413,6 +427,7 @@ import { THEMES, contrast } from "p5loom/theme";`)}
     body: `
 <h1>Examples</h1>
 <p class="lede">Open any picture in the playground to move it and change it.</p>
+<p>For things that move by themselves, see the <a href="/docs/coding-train.html">Coding Train challenges</a> and <a href="/docs/mathematics.html">mathematics</a>. Those are p5.js sketches, with all of their code.</p>
 ${EXAMPLE_GROUPS.map(
   ([title, list]) => `<h2>${title}</h2>
 <div class="examples">
@@ -540,6 +555,8 @@ ${list.map(
   <li>A web component, and React and Vue wrappers.</li>
   <li>SVG output, and an MCP server for AI apps.</li>
   <li>Code mode: a p5.js sketch in a sandboxed frame.</li>
+  <li>Galleries of <a href="/docs/coding-train.html">Coding Train challenges</a> and <a href="/docs/mathematics.html">mathematics</a>, with their code.</li>
+  <li>A plugin for Claude Code, and <a href="/llms.txt">a setup guide for AI apps</a>.</li>
   <li>Light and dark themes with measured contrast.</li>
   <li>Seeded random generation.</li>
   <li>Validation with a complete list of problems.</li>

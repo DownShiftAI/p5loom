@@ -1,4 +1,10 @@
 /* Styling for a sketch's frame page (dist/sketches/<name>/). Dark is the default, as on the site. */
-html, body { margin: 0; background: #000000; color: #f0ebe0; }
+html, body { margin: 0; background: #131b30; color: #f0ebe0; }
 body[data-theme="light"] { background: #f6f4ee; color: #1a1a1a; }
 canvas { display: block; max-width: 100%; }
+canvas { width: 100% !important; height: auto !important; }
+/* Sliders and tick boxes a sketch makes for itself. */
+label { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin: 4px 20px 0 12px; font: 400 15px/1.2 system-ui, sans-serif; }
+input { accent-color: #6b8cf0; }
+input[type="range"] { width: 130px; }
+:focus-visible { outline: 3px solid #6b8cf0; outline-offset: 2px; }

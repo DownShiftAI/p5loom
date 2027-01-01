@@ -14,6 +14,10 @@ import puppeteer from "puppeteer-core";
 import { startServer } from "./serve-docs.mjs";
 import { EXAMPLES } from "../site/examples.mjs";
 import { PAGES, NOT_FOUND } from "../site/content.mjs";
+import { SKETCHES } from "../site/sketches.mjs";
+
+// E2E_PART=pages opens every page; E2E_PART=flows uses the site. Without it both run. The two can run side by side.
+const part = process.env.E2E_PART ?? "all";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -62,6 +66,10 @@ async function open(path, width = 1280, height = 900) {
   const page = await browser.newPage();
   await page.setViewport({ width, height, deviceScaleFactor: 1 });
   const problems = watch(page, path);
+  // Copying is caught here, so a test run never changes the clipboard of the person running it.
+  await page.evaluateOnNewDocument(() => {
+    navigator.clipboard.writeText = async (text) => void (window.copied = text);
+  });
   const res = await page.goto(url + path, { waitUntil: "networkidle0", timeout: 45000 });
   return { page, problems, status: res?.status() };
 }
@@ -72,8 +80,11 @@ async function canvasCount(page, selector = "canvas") {
 
 try {
   // 1. Every page answers, carries a title, and produces no console errors or CSP violations.
-  for (const p of PAGES) {
+  for (const p of part === "flows" ? [] : PAGES) {
     const { page, problems, status } = await open(p.path);
+    const h1s = await page.$$eval("h1", (e) => e.length);
+    check(h1s === 1, `${p.path} has exactly one h1 (has ${h1s})`);
+    check(Boolean(await page.$("main#main")), `${p.path} has a main landmark`);
     check(status === 200, `${p.path} answers 200 (got ${status})`);
     const title = await page.title();
     check(title.length > 0, `${p.path} has a title`);
@@ -90,6 +101,7 @@ try {
     await page.close();
   }
 
+  if (part !== "pages") {
   // 2. The 404 page answers 404 and says so.
   {
     const page = await browser.newPage();
@@ -373,14 +385,73 @@ try {
     await page.close();
   }
 
-  // 8. Every page: one h1, a skip link, and a main landmark.
-  for (const p of PAGES) {
-    const { page } = await open(p.path);
-    const h1s = await page.$$eval("h1", (e) => e.length);
-    const main = await page.$("main#main");
-    check(h1s === 1, `${p.path} has exactly one h1 (has ${h1s})`);
-    check(Boolean(main), `${p.path} has a main landmark`);
+  // 8. A sketch page: it runs in its sandboxed frame, stops, starts again, and its controls answer.
+  {
+    const { page, problems } = await open("/sketch/fourier-series.html");
+    await page.waitForSelector("[data-run] iframe", { timeout: 15000 });
+    check((await page.$eval("[data-run] iframe", (f) => f.getAttribute("sandbox"))) === "allow-scripts", "a gallery sketch runs in a sandboxed frame");
+    const frame = await (await page.$("[data-run] iframe")).contentFrame();
+    await frame.waitForSelector("canvas", { timeout: 15000 });
+    const label = await frame.$eval("label", (l) => `${l.textContent.trim()}|${Boolean(l.querySelector("input"))}`);
+    check(label === "Circles|true", `its slider has a label (${label})`);
+    const fits = await frame.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight);
+    check(fits, "the sketch and its slider fit in the frame");
+    await page.click("[data-do=toggle]");
+    check((await page.$("[data-run] iframe")) === null && (await page.$eval("[data-run] img", (i) => i.checkVisibility())), "Stop removes the sketch and shows its picture");
+    await page.click("[data-do=toggle]");
+    check((await page.$("[data-run] iframe")) !== null, "Run starts it again");
+    check((await page.$$eval("pre.code .t-word", (e) => e.length)) > 5, "the code is coloured");
+    for (const prob of problems) failures.push(prob);
     await page.close();
+  }
+
+  // 8b. With less motion asked for, nothing starts by itself.
+  {
+    const page = await browser.newPage();
+    await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+    await page.goto(`${url}/sketch/fourier-series.html`, { waitUntil: "networkidle0" });
+    check((await page.$("[data-run] iframe")) === null, "with reduced motion a sketch waits for its button");
+    await page.goto(`${url}/docs/mcp.html`, { waitUntil: "networkidle0" });
+    const hidden = await page.$$eval("[data-step]", (els) => els.filter((e) => getComputedStyle(e).opacity !== "1").length);
+    check(hidden === 0 && (await page.$eval("[data-play]", (b) => b.textContent)) === "Play", "with reduced motion the explaining pictures are shown complete");
+    await page.close();
+  }
+
+  // 8c. The explaining pictures play with anime.js and end complete.
+  for (const path of ["/docs/getting-started.html", "/docs/charts.html", "/docs/mcp.html", "/docs/elements.html", "/docs/code-mode.html"]) {
+    const { page, problems } = await open(path);
+    await page.$eval("[data-motion] svg", (e) => e.scrollIntoView({ block: "center" }));
+    const state = () => page.$$eval("[data-motion] .pop, [data-motion] .grow", (els) => els.map((e) => Number(getComputedStyle(e).opacity) * new DOMMatrix(getComputedStyle(e).transform).d));
+    await new Promise((r) => setTimeout(r, 6500));
+    check((await state()).every((o) => o > 0.999), `${path}: the picture ends complete`);
+    await page.click("[data-play]");
+    await new Promise((r) => setTimeout(r, 120));
+    check((await state()).some((o) => o < 1), `${path}: Play again starts it over`);
+    for (const prob of problems) failures.push(prob);
+    await page.close();
+  }
+
+  // 8d. The gallery: every picture loads, and the search narrows the list.
+  {
+    const { page, problems } = await open("/docs/coding-train.html");
+    const cards = await page.$$eval(".sketches li", (e) => e.length);
+    check(cards === SKETCHES.filter((s) => s.set === "train").length, `the gallery shows every sketch (${cards})`);
+    await page.type("#find", "pendulum");
+    const left = await page.$$eval(".sketches li", (els) => els.filter((e) => e.checkVisibility()).length);
+    check(left > 0 && left < 6, `searching for a word narrows the gallery (${left} left)`);
+    for (const prob of problems) failures.push(prob);
+    await page.close();
+  }
+
+  // 8e. The copy button copies the sample.
+  {
+    const { page } = await open("/docs/mcp.html");
+    await page.$eval("#claude-code ~ .sample .copy", (b) => b.click());
+    await new Promise((r) => setTimeout(r, 200));
+    const copied = await page.evaluate(() => window.copied);
+    check(copied === "claude mcp add p5loom -- npx -y github:DownShiftAI/p5loom", `the copy button copies the command (${copied})`);
+    await page.close();
+  }
   }
 } finally {
   await browser.close();

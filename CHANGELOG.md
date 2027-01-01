@@ -10,6 +10,9 @@
 - Added: three examples to move: cooling drinks, a solar eclipse, and a square wave built from sine waves.
 - Changed: the website has a new look that matches the pictures, one menu on phones, grouped docs links, and a playground that can be used without writing JSON.
 - Added: `series-1` to `series-6` colours, `heading` on axes and `label` on paths.
+- Added: a Claude Code plugin, setup samples for five AI apps that run straight from GitHub, and `llms.txt` for AI apps.
+- Added: five mathematics examples: sunflower seeds, times tables on a circle, the normal curve, doubling, and pi from dots.
+- Website: 110 p5.js sketches with their code (85 Coding Train challenges and 25 from mathematics), coloured code samples with copy buttons, and moving diagrams.
 
 ## 0.1.0
 

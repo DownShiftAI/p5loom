@@ -19,6 +19,12 @@ export const LIGHT = {
   edge: "#76828f", // borders of things you can use, 3:1 on the ground
   "on-thread": "#ffffff",
   bad: "#a82b3a",
+  // Words in code samples. Text, so 4.5:1 on the shade (a test checks it).
+  "code-word": "#8b3f97",
+  "code-name": "#2f57b8",
+  "code-text": "#1a6f48",
+  "code-num": "#a33a10",
+  "code-key": "#0f6a83",
 };
 
 export const DARK = {
@@ -27,4 +33,9 @@ export const DARK = {
   edge: "#75829f",
   "on-thread": "#0e1526",
   bad: "#f08591",
+  "code-word": "#cf9bec",
+  "code-name": "#93adff",
+  "code-text": "#6fcf9f",
+  "code-num": "#f0a070",
+  "code-key": "#5fc4de",
 };

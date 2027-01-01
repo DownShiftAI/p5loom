@@ -48,6 +48,10 @@ jobs:
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
         run: npm run e2e:docs
+      - name: every gallery sketch runs and draws
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: npm run sketches
       # Visual baselines are recorded on Windows (see test/visual). They are run locally until a baseline is kept per
       # platform, because font rendering differs between operating systems.
 

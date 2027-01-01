@@ -1,0 +1,12 @@
+{
+  "name": "p5loom",
+  "description": "The p5loom plugin: charts and pictures from a plain JSON description.",
+  "owner": { "name": "Dawnshift" },
+  "plugins": [
+    {
+      "name": "p5loom",
+      "source": "./",
+      "description": "Charts and pictures from a plain JSON description, with sliders, themes and text descriptions."
+    }
+  ]
+}

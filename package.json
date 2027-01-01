@@ -75,7 +75,9 @@
     "visual:update": "node scripts/visual-regression.mjs --update",
     "schema:check": "node --test test/schema-wrappers.test.mjs",
     "prepublishOnly": "npm test && npm run test:docs",
-    "pack:check": "node scripts/verify-package.mjs"
+    "pack:check": "node scripts/verify-package.mjs",
+    "sketches": "node scripts/make-posters.mjs --check",
+    "posters": "node scripts/make-posters.mjs"
   },
   "publishConfig": {
     "access": "public",

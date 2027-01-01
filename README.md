@@ -21,15 +21,13 @@ p5loom turns a small JSON spec into a [p5.js](https://p5js.org) visualisation. T
 
 ## Install
 
-p5loom is not on npm yet. Until it is, install from the repository:
+p5loom is not on npm yet. Until it is, install it from GitHub (this needs Git):
 
 ```sh
-git clone https://github.com/DownShiftAI/p5loom.git
-cd p5loom && npm pack          # creates p5loom-<version>.tgz
-npm install ./p5loom-0.1.0.tgz # in your project
+npm install github:DownShiftAI/p5loom
 ```
 
-Once published, it will be `npm install p5loom`.
+To use it from an AI app instead, see [below](#use-it-from-an-ai-client-mcp).
 
 ## Quick start
 
@@ -111,20 +109,28 @@ Scales are `band` (categories, the default for bars), `linear` (numbers, zero ba
 
 ## Use it from an AI client (MCP)
 
+In Claude Code, one line adds the server (on Windows, outside WSL, put `cmd /c` before `npx`):
+
+```sh
+claude mcp add p5loom -- npx -y github:DownShiftAI/p5loom
+```
+
+Or install the plugin, which also teaches Claude to make clear charts (Claude Code 2.1.275 or later):
+
+```sh
+/plugin install p5loom --marketplace DownShiftAI/p5loom
+```
+
+The [setup page](https://p5loom.dawnshift.co/docs/mcp.html) has copy-and-paste settings for Claude Desktop, Cursor, VS Code and Codex. An AI app can also read [llms.txt](https://p5loom.dawnshift.co/llms.txt) and set itself up.
+
+From a copy of this repository:
+
 ```sh
 node bin/p5loom-mcp.mjs                          # stdio: Claude Desktop, Claude Code, Cursor, VS Code
 node bin/p5loom-mcp.mjs --http 7340              # HTTP on 127.0.0.1, no token, loopback only
 P5LOOM_MCP_TOKEN=<token> node bin/p5loom-mcp.mjs --http 7340 --host 0.0.0.0   # HTTP with a bearer token
 node bin/p5loom-mcp.mjs --new-token              # print a new token
 ```
-
-Claude Code:
-
-```sh
-claude mcp add p5loom -- node /path/to/p5loom/bin/p5loom-mcp.mjs
-```
-
-Claude Desktop, Cursor and VS Code take the same command in their MCP configuration.
 
 - **Stdio** needs no token: the process runs as the user who started it.
 - **HTTP without a token** is allowed only on a loopback address. Any other address without a token is refused at start-up.
@@ -157,6 +163,10 @@ Each wrapper takes its framework as an argument, so the core library has no depe
 - Controls are native, labelled inputs. Changes are announced once a slider settles.
 - Pictures are drawn once; nothing animates.
 
+## Credits
+
+Many sketches in the gallery follow challenges by Daniel Shiffman on [The Coding Train](https://thecodingtrain.com/challenges). The code was written for this site, and each page links to the original. The site's moving diagrams use [anime.js](https://animejs.com) (MIT, in `site/assets/vendor/`). Neither is part of the npm package.
+
 ## Repository layout
 
 | Path | Contents |
@@ -167,7 +177,8 @@ Each wrapper takes its framework as an argument, so the core library has no depe
 | `types/` | TypeScript declarations |
 | `styles/` | Optional default stylesheet for pictures and controls |
 | `examples/` | Example specs, `catalog.json`, and `sketches/` |
-| `site/` | The documentation site: pages, layout, design tokens, browser scripts, fonts |
+| `site/` | The documentation site: pages, layout, design tokens, browser scripts, fonts, and the sketch gallery in `sketches/` |
+| `.claude-plugin/`, `skills/` | The Claude Code plugin |
 | `scripts/` | Site build and checks, the static server, browser tests, visual regression, package check |
 | `test/` | Unit tests, and visual baselines in `test/visual/baseline` |
 | `deploy/` | Dockerfile, nginx configuration and Kubernetes manifest for the docs site |
@@ -178,11 +189,13 @@ Requires Node.js 20 or later. Browser tests need Google Chrome (set `CHROME_PATH
 
 ```sh
 npm install
-npm test                 # unit tests (186)
+npm test                 # unit tests (207)
 npm run docs             # build the site into dist/
 npm run test:docs        # site build, links, policy and example checks
 npm run serve            # serve dist/ on http://127.0.0.1:4173 with the production policy
-npm run e2e:docs         # browser tests (125 checks)
+npm run e2e:docs         # browser tests (263 checks)
+npm run sketches         # run every gallery sketch and check that it draws
+npm run posters          # redraw the gallery pictures (after npm run docs)
 npm run visual           # screenshot each example and compare with test/visual/baseline
 npm run visual:update    # record new baselines (review them before committing)
 npm run pack:check       # pack the tarball, install it in an empty project, and check the public API

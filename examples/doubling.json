@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "seed": 1,
+  "canvas": { "width": 720, "height": 440 },
+  "controls": [
+    { "id": "steady", "type": "toggle", "label": "500 more each day", "value": true },
+    { "id": "double", "type": "toggle", "label": "Twice as much each day", "value": true }
+  ],
+  "data": {
+    "money": [
+      { "day": 0, "steady": 0, "double": 1 },
+      { "day": 1, "steady": 500, "double": 2 },
+      { "day": 2, "steady": 1000, "double": 4 },
+      { "day": 3, "steady": 1500, "double": 8 },
+      { "day": 4, "steady": 2000, "double": 16 },
+      { "day": 5, "steady": 2500, "double": 32 },
+      { "day": 6, "steady": 3000, "double": 64 },
+      { "day": 7, "steady": 3500, "double": 128 },
+      { "day": 8, "steady": 4000, "double": 256 },
+      { "day": 9, "steady": 4500, "double": 512 },
+      { "day": 10, "steady": 5000, "double": 1024 },
+      { "day": 11, "steady": 5500, "double": 2048 },
+      { "day": 12, "steady": 6000, "double": 4096 },
+      { "day": 13, "steady": 6500, "double": 8192 },
+      { "day": 14, "steady": 7000, "double": 16384 }
+    ]
+  },
+  "elements": [
+    {
+      "type": "axes",
+      "table": "money",
+      "x": "day",
+      "y": "double",
+      "grid": true,
+      "heading": "500 a day, or 1 that doubles each day?"
+    },
+    {
+      "type": "path",
+      "table": "money",
+      "x": "day",
+      "y": "steady",
+      "stroke": "series-1",
+      "weight": 3,
+      "label": "500 a day",
+      "when": "steady"
+    },
+    {
+      "type": "path",
+      "table": "money",
+      "x": "day",
+      "y": "double",
+      "stroke": "series-4",
+      "weight": 3,
+      "label": "doubling",
+      "when": "double"
+    }
+  ]
+}

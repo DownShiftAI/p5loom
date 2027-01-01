@@ -4,6 +4,7 @@
 
 import { readFileSync } from "node:fs";
 import { MAX_SPEC_BYTES } from "../src/policy.js";
+import { code } from "./highlight.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -65,8 +66,8 @@ export const HOME = {
     <p><a href="/docs/mcp.html">Set it up for Claude, Cursor or VS Code</a></p>
   </div>
   <ol class="steps">
-    <li><strong>Connect it once.</strong> Download the code, then add the server. In Claude Code that is one line:
-      <pre class="code"><code>claude mcp add p5loom -- node /path/to/p5loom/bin/p5loom-mcp.mjs</code></pre></li>
+    <li><strong>Connect it once.</strong> You need Node.js and Git. In Claude Code it is one line:
+      ${code("claude mcp add p5loom -- npx -y github:DownShiftAI/p5loom")}</li>
     <li><strong>Ask for a picture.</strong> The AI app writes a short description called a spec. p5loom checks it and lists any mistakes, so the app can correct them.</li>
     <li><strong>Get it back and move it.</strong> The picture comes back as an SVG image. Put the spec in the <a href="/playground.html">playground</a> to use its sliders.</li>
   </ol>
@@ -84,7 +85,7 @@ export const HOME = {
     </ul>
   </div>
   <div class="spec-pair">
-    <pre class="code"><code>${esc(circleSpec)}</code></pre>
+    ${code(circleSpec, "json")}
     ${live("hello-circle", "One circle, drawn from the spec beside it.")}
   </div>
 </section>
@@ -95,6 +96,8 @@ export const HOME = {
     <h3>To learn or teach</h3>
     <ul>
       <li><a href="/docs/examples.html">Examples</a> to open and change</li>
+      <li><a href="/docs/coding-train.html">Coding Train challenges</a> to run and read</li>
+      <li><a href="/docs/mathematics.html">Mathematics</a> that moves</li>
       <li><a href="/playground.html">Playground</a>, where you can edit without writing JSON</li>
       <li><a href="/docs/charts.html">Charts</a> from your own numbers</li>
     </ul>

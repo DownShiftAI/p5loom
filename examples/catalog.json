@@ -30,6 +30,46 @@
     ]
   },
   {
+    "id": "sunflower",
+    "title": "Sunflower seeds",
+    "summary": "Each seed turns 137.5 degrees from the last one. Turn by 137 degrees instead and the packing breaks into arms.",
+    "teaches": [
+      "scatter",
+      "toggles",
+      "the golden angle"
+    ]
+  },
+  {
+    "id": "circle-times-tables",
+    "title": "Times tables on a circle",
+    "summary": "Put 150 numbers round a circle and join each one to its double. Times 2 makes a heart, times 3 makes two curves, times 4 makes three.",
+    "teaches": [
+      "one long line",
+      "toggles",
+      "number patterns"
+    ]
+  },
+  {
+    "id": "normal-curve",
+    "title": "The normal curve",
+    "summary": "Two bell curves with the same area under them. With more spread the curve must be lower.",
+    "teaches": [
+      "path",
+      "legend",
+      "chance"
+    ]
+  },
+  {
+    "id": "doubling",
+    "title": "Steady or doubling",
+    "summary": "500 more each day, or 1 that doubles each day? Doubling looks hopeless for 12 days, then it wins.",
+    "teaches": [
+      "two series",
+      "line labels",
+      "fast growth"
+    ]
+  },
+  {
     "id": "sunrise",
     "title": "Sunrise",
     "summary": "Random dots for stars, a sun on the horizon, and a ground that hides what sits under it.",
@@ -141,6 +181,16 @@
       "series colours",
       "line labels",
       "heading"
+    ]
+  },
+  {
+    "id": "pi-dots",
+    "title": "Pi from 1000 dots",
+    "summary": "Dots thrown at a square by a fixed seed. Four times the share inside the circle is close to pi.",
+    "teaches": [
+      "scatter",
+      "text",
+      "chance"
     ]
   }
 ]

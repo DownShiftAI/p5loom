@@ -118,6 +118,7 @@ th { font-weight: 600; color: var(--soft); }
 figure.demo { margin: 0 0 24px; }
 figure.demo figcaption { color: var(--soft); margin-top: 8px; }
 .demo-stage, .live { min-width: 0; }
+.demo-stage iframe { display: block; border: 0; }
 .demo-stage canvas, .live canvas, .pg-stage canvas { width: 100% !important; height: auto !important; }
 .p5loom-sr-only, .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .msg { color: var(--soft); margin: 0; padding: 24px 0; }
@@ -188,6 +189,66 @@ figure.demo figcaption { color: var(--soft); margin-top: 8px; }
 .example p { margin-bottom: 8px; }
 .example .teaches { color: var(--soft); }
 .example .links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+
+/* ---- code samples ---- */
+.sample { min-width: 0; display: flex; align-items: flex-start; margin: 0 0 22px; background: var(--shade); border-radius: var(--round); }
+.sample pre.code { flex: 1 1 auto; min-width: 0; margin: 0; }
+.steps .sample { margin: 12px 0 0; } .steps .sample pre.code { margin: 0; } .spec-pair .sample { margin: 0; }
+pre.prose { white-space: pre-wrap; }
+.copy { flex: none; margin: 9px 9px 9px 0; min-height: 36px; padding: 6px 12px; font-size: 0.9rem; background: var(--ground); color: var(--ink); border-color: var(--line); }
+.t-note { color: var(--soft); }
+.t-word { color: var(--code-word); }
+.t-name { color: var(--code-name); }
+.t-text { color: var(--code-text); }
+.t-num { color: var(--code-num); }
+.t-key { color: var(--code-key); }
+
+/* ---- pictures that explain ---- */
+.explain { margin: 8px 0 32px; max-width: 620px; }
+.explain svg { width: 100%; height: auto; overflow: visible; }
+.explain figcaption { color: var(--soft); margin-top: 10px; }
+.explain text { font: 400 16px var(--sans); fill: var(--ink); }
+.explain .mono { font-family: var(--mono); font-size: 15px; }
+.explain .small { font-size: 14px; fill: var(--soft); }
+.explain path { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.explain .gate { stroke: var(--edge); stroke-width: 1; }
+.explain .thin { stroke: var(--edge); stroke-width: 1.5; }
+.explain .stop { stroke: var(--bad); }
+.explain .paper { fill: none; stroke: var(--edge); }
+.explain .pop, .explain .grow { transform-box: fill-box; transform-origin: center; }
+.explain .grow { transform-origin: bottom; }
+.explain .s1 { stroke: var(--series-1); } .explain .s2 { stroke: var(--series-2); } .explain .s4 { stroke: var(--series-4); } .explain .s3 { stroke: var(--series-3); } .explain .s6 { stroke: var(--series-6); }
+.f1 { fill: var(--series-1); } .f2 { fill: var(--series-2); } .f3 { fill: var(--series-3); } .f4 { fill: var(--series-4); }
+
+/* ---- sketches ---- */
+.find { margin: 28px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.find[hidden] { display: none; }
+.find label { font-weight: 600; }
+.find p { margin: 0; color: var(--soft); }
+.sketches { list-style: none; margin: 0; padding: 0; max-width: none; display: grid; gap: 30px 26px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.sketches li { margin: 0; }
+.sketches a { display: block; text-decoration: none; }
+.sketches img { width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; background: #131b30; margin-bottom: 10px; outline: 1px solid var(--line); }
+.sketches a:hover img { outline: var(--thread-width) solid var(--thread); }
+.sketches strong { font-size: 1.1rem; }
+.sketches a:hover strong { text-decoration: underline; text-decoration-color: var(--thread); text-underline-offset: 0.22em; }
+.sketches p { margin: 2px 0 0; color: var(--soft); font-size: 0.97rem; line-height: 1.5; }
+.back { margin: 0 0 12px; }
+.sketch-page { display: grid; gap: 28px 48px; }
+.sketch-page > * { min-width: 0; }
+.sketch-page h2 { margin-top: 28px; }
+/* The picture is 640 by 400 and its sliders sit under it: on a phone each slider takes a line. */
+.sketch-stage { --bar: 0px; position: relative; padding-bottom: calc(62.5% + var(--bar)); background: #131b30; }
+.sketch-stage.tall { padding-bottom: calc(70% + var(--bar)); }
+.sketch-stage.with-1 { --bar: 56px; }
+.sketch-stage.with-2 { --bar: 108px; }
+.sketch-stage.with-3 { --bar: 164px; }
+.sketch-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.sketch-stage img { position: absolute; top: 0; left: 0; width: 100%; height: auto; }
+.sketch-stage img[hidden] { display: none; }
+.sketch-buttons { display: flex; gap: 12px; margin: 14px 0 0; }
+.sketch-buttons[hidden] { display: none; }
+.credit { color: var(--soft); }
 
 /* ---- playground ---- */
 .pg-head h1 { margin-bottom: 8px; font-size: clamp(1.8rem, 3vw, 2.3rem); }
@@ -277,11 +338,16 @@ textarea#pg-spec {
   .paths h2 { grid-column: auto; }
   .docs { grid-template-columns: 190px minmax(0, 1fr); }
   .subnav { display: block; position: sticky; top: 88px; align-self: start; max-height: calc(100vh - 104px); overflow-y: auto; padding-left: 14px; margin-left: -14px; }
+  .sketch-page { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+  .sketch-page .words { align-self: center; }
+  .sketch-stage.with-2, .sketch-stage.with-3 { --bar: 56px; }
+  .sketch-stage.with-3 { --bar: 108px; }
   .playground { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: start; }
   .pg-view { position: sticky; top: 84px; }
 }
 @media (min-width: 1160px) {
   .docs { grid-template-columns: 190px minmax(0, 740px) 180px; justify-content: space-between; }
+  .docs.wide { grid-template-columns: 190px minmax(0, 1fr); }
   .toc { display: block; position: sticky; top: 88px; align-self: start; max-height: calc(100vh - 104px); overflow-y: auto; padding-left: 14px; }
 }
 
