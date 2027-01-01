@@ -87,10 +87,10 @@ jobs:
           docker compose -f deploy/cluster/compose.yml up -d
           for i in $(seq 60); do $k get --raw /readyz >/dev/null 2>&1 && break; sleep 2; done
           docker save ghcr.io/downshiftai/p5loom-site:main ghcr.io/downshiftai/p5loom-site:mcp | docker exec -i p5loom-k3s ctr -n k8s.io images import -
-          $k apply -f - < deploy/k8s/p5loom.yaml
+          # The updater waits: it would replace this commit's images with the published ones before they are checked.
+          sed 's/replicas: 1$/replicas: 0/' deploy/k8s/p5loom.yaml | $k apply -f -
           $k -n p5loom rollout status deploy/p5loom --timeout=180s
           $k -n p5loom rollout status deploy/mcp --timeout=180s
-          $k -n p5loom rollout status deploy/updater --timeout=120s
           curl -fsS --retry 10 --retry-all-errors --retry-delay 2 http://127.0.0.1:7850/healthz
           curl -fsSI http://127.0.0.1:7850/ | grep -i content-security-policy
           node scripts/check-mcp.mjs http://127.0.0.1:7850/mcp
@@ -103,6 +103,8 @@ jobs:
           [ "$(can patch deployments/mcp)" = yes ]
           [ "$(can patch deployments/updater)" = no ]
           [ "$(can get secrets)" = no ]
+          docker exec p5loom-k3s kubectl -n p5loom scale deploy/updater --replicas=1
+          docker exec p5loom-k3s kubectl -n p5loom rollout status deploy/updater --timeout=120s
           sleep 20; docker exec p5loom-k3s kubectl -n p5loom logs deploy/updater
       - name: no request fails while the site is replaced
         run: |
